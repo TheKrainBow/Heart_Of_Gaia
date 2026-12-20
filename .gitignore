@@ -19,4 +19,4 @@ Thumbs.db
 *.swp
 
 # Copies d'origine des GLB, hors dépôt (les versions suivies sont dans assets/characters/)
-/Esprit_*.glb
+/Esprit_*.glb*
