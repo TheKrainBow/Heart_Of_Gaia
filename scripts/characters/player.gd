@@ -2,12 +2,19 @@ extends CharacterBody3D
 ## Third-person shooter controller for the chosen hero: walk, sprint (Shift), jump,
 ## dash, aim (right click, held) and the hero's primary action (left click).
 ## In the air the move keys steer Quake / Counter-Strike style (air strafe) and the
-## hero faces the camera direction. Ledges up to step_height are climbed by walking
-## into them (stairs); the mouse wheel zooms the camera.
+## hero faces the camera direction; Space again jumps once more, the hero's own
+## move off a ring of air under the feet. Ledges up to step_height are climbed by
+## walking into them (stairs); the mouse wheel zooms the camera. Speed lines
+## stream past the hero in the flight after an air jump that asks for them (the
+## Gardien's leap). The Archer's arrows fly toward the point under the reticle.
 ## Over-the-shoulder camera: the hero stands left of the screen centre, where the
 ## reticle is. While aiming the hero faces the camera direction and walks slower.
 ## Movement runs in _physics_process; input is buffered in _unhandled_input so a
 ## press between two physics ticks is not lost.
+
+const AirRing := preload("res://scripts/vfx/air_ring.gd")
+const SpeedLines := preload("res://scripts/vfx/speed_lines.gd")
+const Arrow := preload("res://scripts/combat/arrow.gd")
 
 @export var walk_speed: float = 5.5
 @export var sprint_speed: float = 9.0
@@ -19,6 +26,19 @@ extends CharacterBody3D
 ## speed in hand and the move speed.
 @export var air_accel: float = 4.0
 @export var jump_velocity: float = 6.0
+## Air jump (Space again in the air): the hero's own move (flip, leap, spin) off a
+## ring of air formed under the feet. Its vertical speed replaces the current one,
+## even when falling. Speeds come from the hero (air_jump_speeds()); this one is
+## used only for a hero without them.
+@export var air_jumps: int = 1
+@export var air_jump_velocity: float = 6.5
+## After an air jump with speed lines, they show while the horizontal speed is
+## above this (m/s), until landing.
+@export var speed_lines_min_speed: float = 5.0
+## Arrow speed (m/s) and the farthest point it aims at when nothing is under the
+## reticle (metres).
+@export var arrow_speed: float = 55.0
+@export var arrow_range: float = 150.0
 @export var dash_speed: float = 12.0
 @export var dash_duration: float = 0.2
 @export var turn_speed: float = 12.0
@@ -63,6 +83,14 @@ var _aiming := false
 ## 0 = normal camera framing, 1 = aiming framing.
 var _camera_aim_blend := 0.0
 var _jump_requested := false
+var _air_jumps_left := 0
+## Set on the tick of an air jump, handled after the move (hero flip, air ring).
+var _air_jumped := false
+var _speed_lines: CPUParticles3D
+## True from an air jump with speed lines until landing.
+var _speed_lines_flight := false
+## Arrows released by the hero, launched at the next physics tick.
+var _arrows_pending := 0
 var _dash_requested := false
 var _action_requested := false
 var _primary_requested := false
@@ -100,6 +128,8 @@ func _ready() -> void:
 	_camera.fov = camera_fov
 	_reticle.visible = false
 	_load_hero()
+	_speed_lines = SpeedLines.new()
+	add_child(_speed_lines)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -110,6 +140,8 @@ func _load_hero() -> void:
 		return
 	_hero = packed.instantiate() as Node3D
 	_visual_root.add_child(_hero)
+	if _hero.has_signal("arrow_released"):
+		_hero.connect("arrow_released", func() -> void: _arrows_pending += 1)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -167,10 +199,6 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	if _jump_requested and is_on_floor():
-		velocity.y = jump_velocity
-	_jump_requested = false
-
 	_aiming = (Input.is_action_pressed("aim") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
@@ -184,6 +212,15 @@ func _physics_process(delta: float) -> void:
 	elif sprinting:
 		speed = sprint_speed
 	speed *= _hero_scale()
+
+	if is_on_floor():
+		_air_jumps_left = air_jumps
+	if _jump_requested:
+		if is_on_floor():
+			velocity.y = jump_velocity
+		elif _air_jumps_left > 0:
+			_air_jump(direction, speed)
+	_jump_requested = false
 
 	if _dash_requested and is_on_floor() and _dash_time_left <= 0.0:
 		_dash_time_left = dash_duration
@@ -249,6 +286,27 @@ func _update_facing(delta: float, steering: bool) -> void:
 	elif is_on_floor() and horizontal.length() > 0.1:
 		var facing := atan2(-velocity.x, -velocity.z)
 		rotation.y = lerp_angle(rotation.y, facing, clampf(turn_speed * delta, 0.0, 1.0))
+
+
+## Second jump in the air, with the hero's speeds (see air_jump_speeds()). Holding
+## a move key turns the horizontal momentum toward it (keeping its speed, or the
+## move speed if faster): the air ring is a new push-off. The hero's forward speed
+## is then added along the move keys, or along the facing without them.
+func _air_jump(direction: Vector3, speed: float) -> void:
+	_air_jumps_left -= 1
+	_air_jumped = true
+	var speeds := Vector2(0.0, air_jump_velocity)
+	if _hero != null and _hero.has_method("air_jump_speeds"):
+		speeds = _hero.air_jump_speeds()
+	velocity.y = speeds.y
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var forward := -global_transform.basis.z
+	if direction.length() > 0.1:
+		forward = direction.normalized()
+		horizontal = forward * maxf(horizontal.length(), speed)
+	horizontal += Vector3(forward.x, 0.0, forward.z).normalized() * speeds.x
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
 
 
 ## Quake-style air acceleration: adds speed along the wished direction until the
@@ -324,6 +382,20 @@ func _update_hero(sprinting: bool) -> void:
 	_hero_call("set_airborne", [not is_on_floor(), velocity.y, horizontal.length()])
 	_hero_call("set_aiming", [_aiming])
 	_hero_call("set_aim_pitch", [_pitch])
+	if _air_jumped:
+		_air_jumped = false
+		_hero_call("air_jump", [])
+		_speed_lines_flight = _hero != null and _hero.get("air_jump_speed_lines") == true
+		var ring := AirRing.new()
+		# Under the feet now (after this tick's move), then moving along with them.
+		ring.carry_velocity = Vector3(velocity.x, 0.0, velocity.z)
+		get_parent().add_child(ring)
+		ring.global_position = global_position + Vector3(0.0, _visual_base_y, 0.0)
+	_update_speed_lines()
+
+	while _arrows_pending > 0:
+		_arrows_pending -= 1
+		_launch_arrow()
 
 	if _primary_requested:
 		_primary_requested = false
@@ -334,6 +406,43 @@ func _update_hero(sprinting: bool) -> void:
 	if _hit_requested:
 		_hit_requested = false
 		_hero_call("play_one_shot", [&"Hit"])
+
+
+## Speed lines in the flight after a leap: around the body, a little ahead of it,
+## streaming back along the horizontal velocity.
+func _update_speed_lines() -> void:
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	if is_on_floor():
+		_speed_lines_flight = false
+	var show := _speed_lines_flight and horizontal.length() > speed_lines_min_speed
+	_speed_lines.emitting = show
+	if show:
+		var ahead := horizontal.normalized()
+		_speed_lines.global_basis = Basis.looking_at(ahead)
+		_speed_lines.global_position = global_position + ahead * 0.4 + Vector3.UP * 0.1
+
+
+## Arrow from the hero's bow toward the point under the reticle (the first thing
+## the camera's centre ray hits, or arrow_range ahead).
+func _launch_arrow() -> void:
+	var origin: Vector3 = global_position + Vector3.UP * 0.5
+	if _hero != null and _hero.has_method("arrow_origin"):
+		origin = _hero.arrow_origin()
+	var from := _camera.global_position
+	var forward := -_camera.global_basis.z
+	var target := from + forward * arrow_range
+	var query := PhysicsRayQueryParameters3D.create(from, target, 0xFFFFFFFF, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		target = hit["position"]
+	# A target behind the bow (a wall between camera and hero): shoot straight ahead.
+	if (target - origin).dot(forward) < 0.5:
+		target = origin + forward * arrow_range
+	var arrow := Arrow.new()
+	arrow.exclude = [get_rid()]
+	arrow.velocity = Arrow.launch_velocity(origin, target, arrow_speed, arrow.gravity)
+	get_parent().add_child(arrow)
+	arrow.global_position = origin
 
 
 ## Move speed factor asked by the hero (1 when it has none).

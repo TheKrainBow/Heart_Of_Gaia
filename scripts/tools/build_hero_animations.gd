@@ -32,6 +32,9 @@ const JUMP_DESCEND_LENGTH := 0.6
 const JUMP_FALL_LENGTH := 0.8
 const JUMP_LAND_LENGTH := 0.34
 const JUMP_LAND_RUN_LENGTH := 0.24
+## Air jumps (the hero visual time-scales them to its air_jump_duration).
+const JUMP_FLIP_LENGTH := 0.5
+const JUMP_SPIN_LENGTH := 0.6
 ## Hands relative to the chest bone (chest frame) during a jump, [left, right].
 const JUMP_HANDS := {
 	"push": [Vector3(0.30, -0.34, -0.24), Vector3(-0.30, -0.34, -0.24)],
@@ -232,6 +235,72 @@ func _build_jump(
 		_build_running_jump(rig, library, front, shield)
 
 
+## Start pose of the air jumps: legs kicking down on the air ring, arms thrown up.
+func _air_kick_pose(rig: HeroRig) -> Dictionary:
+	var kick := _jump_pose([1.0, 2.0, 0.0, -2.0, -8.0], [8.0, 4.0, 45.0, 8.0, 4.0, 45.0])
+	_jump_hands(rig, kick, JUMP_HANDS["rise"])
+	return kick
+
+
+## End pose of the air jumps: the JumpDescend start pose (wide tuck).
+func _air_open_pose(rig: HeroRig) -> Dictionary:
+	var open := _jump_pose([1.0, 8.0, 8.0, 6.0, -4.0], [-70.0, 110.0, 5.0, -42.0, 95.0, 10.0])
+	_jump_hands(rig, open, JUMP_HANDS["tuck"])
+	return open
+
+
+## JumpFlip (Archer's air jump): kick on the air ring, then knees pulled tight to
+## the chest, hands on the shins, held while the hero visual turns the whole body
+## one front flip; it opens again on the JumpDescend start pose.
+func _build_flip(rig: HeroRig, library: AnimationLibrary) -> void:
+	var ball := _jump_pose(
+		[0.95, 20.0, 18.0, 14.0, 12.0], [-105.0, 130.0, 10.0, -105.0, 130.0, 10.0]
+	)
+	_grab_shins(rig, ball)
+	var length := JUMP_FLIP_LENGTH
+	var keys := [
+		[0.0, _air_kick_pose(rig)],
+		[0.1, ball],
+		[length * 0.72, ball],
+		[length, _air_open_pose(rig)]
+	]
+	library.add_animation(&"JumpFlip", rig.build(keys, length, false))
+
+
+## Hands around the shins, below the knees.
+func _grab_shins(rig: HeroRig, pose: Dictionary) -> void:
+	var chest := rig.global_transform(pose, "chest")
+	for i in 2:
+		var side := "L" if i == 0 else "R"
+		var out := 1.0 if i == 0 else -1.0
+		var knee := rig.global_transform(pose, "shin_" + side).origin
+		var ankle := rig.global_transform(pose, "foot_" + side).origin
+		var target := knee.lerp(ankle, 0.35) + Vector3(0.07 * out, 0.0, 0.05)
+		var pole := chest.basis * Vector3(out, -0.3, -0.6)
+		rig.solve_limb(pose, "upperarm_" + side, "forearm_" + side, "hand_" + side, target, pole)
+
+
+## JumpSpin (Barde's air jump): kick on the air ring, then the body straight and
+## narrow, legs together, toes pointed, arms tight, while the hero visual turns it
+## around itself; it opens again on the JumpDescend start pose.
+func _build_spin(rig: HeroRig, library: AnimationLibrary) -> void:
+	var straight := _jump_pose([1.0, 0.0, -2.0, -2.0, -4.0], [-6.0, 10.0, 50.0, -2.0, 6.0, 50.0])
+	for side in ["L", "R"]:
+		# Legs crossed a little: the knees close in.
+		var inward := -3.0 if side == "L" else 3.0
+		var thigh: Quaternion = straight["rot"]["thigh_" + side]
+		straight["rot"]["thigh_" + side] = thigh * HeroRig.euler(0.0, 0.0, inward)
+	_jump_hands(rig, straight, [Vector3(0.36, -0.26, 0.16), Vector3(-0.36, -0.26, 0.16)])
+	var length := JUMP_SPIN_LENGTH
+	var keys := [
+		[0.0, _air_kick_pose(rig)],
+		[0.1, straight],
+		[length * 0.75, straight],
+		[length, _air_open_pose(rig)],
+	]
+	library.add_animation(&"JumpSpin", rig.build(keys, length, false))
+
+
 ## Running variants, blended in by the hero with the speed at take-off: the run
 ## goes on in the air for two strides, about 0.35 s each (the run: 0.31 s). front
 ## is the leg thrown forward first (the one that was not pushing off): it reaches
@@ -362,6 +431,7 @@ func _build_archer(rig: HeroRig, library: AnimationLibrary) -> void:
 		rig.build_cycle(RUN_LENGTH, func(phase: float) -> Dictionary: return _run_pose(phase, arms))
 	)
 	_build_jump(rig, library, JUMP_HANDS)
+	_build_flip(rig, library)
 
 	var rest := HeroRig.new_pose()
 	var aim_full := _archer_aim(rig, 1.0, true)
@@ -642,6 +712,7 @@ func _build_barde(rig: HeroRig, library: AnimationLibrary) -> void:
 		return pose
 	library.add_animation(&"Run", rig.build_cycle(RUN_LENGTH, run_pose))
 	_build_jump(rig, library, JUMP_HANDS)
+	_build_spin(rig, library)
 
 	var rest := HeroRig.new_pose()
 	var hit := BardeVisual.HIT_TIME

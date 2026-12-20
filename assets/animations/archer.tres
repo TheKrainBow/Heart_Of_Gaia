@@ -973,6 +973,163 @@ tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.04, 1, 0, 0, 0, 1, 0.08, 1, 0, 0, 0, 1, 0.12, 1, 0, 0, 0, 1, 0.16, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.24, 1, 0, 0, 0, 1, 0.28, 1, 0, 0, 0, 1, 0.32, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.4, 1, 0, 0, 0, 1, 0.44, 1, 0, 0, 0, 1, 0.48, 1, 0, 0, 0, 1, 0.52, 1, 0, 0, 0, 1, 0.56, 1, 0, 0, 0, 1, 0.6, 1, 0, 0, 0, 1, 0.64, 1, 0, 0, 0, 1, 0.68, 1, 0, 0, 0, 1, 0.72, 1, 0, 0, 0, 1, 0.76, 1, 0, 0, 0, 1)
 
 [sub_resource type="Animation" id="Animation_prf7u"]
+length = 0.5
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Esprit_Archer/Skeleton3D:hips")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.017452406, 0, 0, 0.9998477, 0.1, 1, 0.17364818, 0, 0, 0.9848077, 0.36, 1, 0.17364818, 0, 0, 0.9848077, 0.5, 1, 0.06975647, 0, 0, 0.9975641)
+tracks/1/type = "position_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Esprit_Archer/Skeleton3D:hips")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 1, 0, 0.1, 1, 0, 0.95, 0, 0.36, 1, 0, 0.95, 0, 0.5, 1, 0, 1, 0)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Esprit_Archer/Skeleton3D:spine")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0.15643448, 0, 0, 0.98768836, 0.36, 1, 0.15643448, 0, 0, 0.98768836, 0.5, 1, 0.06975647, 0, 0, 0.9975641)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Esprit_Archer/Skeleton3D:chest")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, -0.017452406, 0, 0, 0.9998477, 0.1, 1, 0.12186935, 0, 0, 0.99254614, 0.36, 1, 0.12186935, 0, 0, 0.99254614, 0.5, 1, 0.05233596, 0, 0, 0.9986295)
+tracks/4/type = "rotation_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Esprit_Archer/Skeleton3D:neck")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Esprit_Archer/Skeleton3D:head")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, -0.06975647, 0, 0, 0.9975641, 0.1, 1, 0.104528464, 0, 0, 0.9945219, 0.36, 1, 0.104528464, 0, 0, 0.9945219, 0.5, 1, -0.034899496, 0, 0, 0.99939084)
+tracks/6/type = "rotation_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Esprit_Archer/Skeleton3D:upperarm_L")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, -0.32974777, 0.37866595, 0.492147, 0.71110463, 0.1, 1, 0.1907846, -0.25498363, 0.12051963, 0.94024444, 0.36, 1, 0.1907846, -0.25498363, 0.12051963, 0.94024444, 0.5, 1, -0.0068404316, 0.6654668, 0.23247819, 0.709268)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Esprit_Archer/Skeleton3D:forearm_L")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, -0.38564822, -0.2388717, -0.0043169633, 0.8911774, 0.1, 1, 0.0040964647, 0.0025373627, 4.5856006e-05, 0.9999884, 0.36, 1, 0.0040964647, 0.0025373627, 4.5856006e-05, 0.9999884, 0.5, 1, -0.34964734, -0.21657264, -0.003913968, 0.91149753)
+tracks/8/type = "rotation_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Esprit_Archer/Skeleton3D:hand_L")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Esprit_Archer/Skeleton3D:bow")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1)
+tracks/10/type = "rotation_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Esprit_Archer/Skeleton3D:upperarm_R")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, -0.75125706, -0.10237293, -0.40140584, 0.51381505, 0.1, 1, -0.12266485, 0.00053605676, 0.042983644, 0.99151677, 0.36, 1, -0.12266485, 0.00053605676, 0.042983644, 0.99151677, 0.5, 1, -0.5151103, -0.5270539, -0.35330603, 0.5762382)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Esprit_Archer/Skeleton3D:forearm_R")
+tracks/11/interp = 2
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, -0.03006863, 0.02812872, 0.044725742, 0.9981504, 0.1, 1, -0.042253606, 0.03952757, 0.06285035, 0.9963443, 0.36, 1, -0.042253606, 0.03952757, 0.06285035, 0.9963443, 0.5, 1, 0.005989449, -0.005603033, -0.008909037, 0.9999267)
+tracks/12/type = "rotation_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Esprit_Archer/Skeleton3D:hand_R")
+tracks/12/interp = 2
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1)
+tracks/13/type = "scale_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Esprit_Archer/Skeleton3D:hand_R")
+tracks/13/interp = 0
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, 0.001, 0.001, 0.001, 0.1, 1, 0.001, 0.001, 0.001, 0.36, 1, 0.001, 0.001, 0.001, 0.5, 1, 0.001, 0.001, 0.001)
+tracks/14/type = "rotation_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Esprit_Archer/Skeleton3D:quiver")
+tracks/14/interp = 2
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Esprit_Archer/Skeleton3D:thigh_L")
+tracks/15/interp = 2
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, 0.06971398, -0.0024344656, 0.034814484, 0.9969564, 0.1, 1, -0.79287004, 0.027687632, 0.021245467, 0.60839057, 0.36, 1, -0.79287004, 0.027687632, 0.021245467, 0.60839057, 0.5, 1, -0.57322705, 0.020017529, 0.028587993, 0.81865305)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Esprit_Archer/Skeleton3D:shin_L")
+tracks/16/interp = 2
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, 0.034899496, 0, 0, 0.99939084, 0.1, 1, 0.9063078, 0, 0, 0.42261824, 0.36, 1, 0.9063078, 0, 0, 0.42261824, 0.5, 1, 0.81915206, 0, 0, 0.57357645)
+tracks/17/type = "rotation_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Esprit_Archer/Skeleton3D:foot_L")
+tracks/17/interp = 2
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, 0.26723838, 0, 0, 0.96363044, 0.1, 1, -0.3007058, 0, 0, 0.95371693, 0.36, 1, -0.3007058, 0, 0, 0.95371693, 0.5, 1, -0.3665012, 0, 0, 0.9304176)
+tracks/18/type = "rotation_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Esprit_Archer/Skeleton3D:thigh_R")
+tracks/18/interp = 2
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, 0.06971398, 0.0024344656, -0.034814484, 0.9969564, 0.1, 1, -0.79287004, -0.027687632, -0.021245467, 0.60839057, 0.36, 1, -0.79287004, -0.027687632, -0.021245467, 0.60839057, 0.5, 1, -0.35814965, -0.01250686, -0.032581486, 0.9330117)
+tracks/19/type = "rotation_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Esprit_Archer/Skeleton3D:shin_R")
+tracks/19/interp = 2
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, 0.034899496, 0, 0, 0.99939084, 0.1, 1, 0.9063078, 0, 0, 0.42261824, 0.36, 1, 0.9063078, 0, 0, 0.42261824, 0.5, 1, 0.7372773, 0, 0, 0.6755902)
+tracks/20/type = "rotation_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Esprit_Archer/Skeleton3D:foot_R")
+tracks/20/interp = 2
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, 0.26723838, 0, 0, 0.96363044, 0.1, 1, -0.3007058, 0, 0, 0.95371693, 0.36, 1, -0.3007058, 0, 0, 0.95371693, 0.5, 1, -0.43051112, 0, 0, 0.90258527)
+tracks/21/type = "rotation_3d"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Esprit_Archer/Skeleton3D:bowstring")
+tracks/21/interp = 2
+tracks/21/loop_wrap = true
+tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.1, 1, 0, 0, 0, 1, 0.36, 1, 0, 0, 0, 1, 0.5, 1, 0, 0, 0, 1)
+
+[sub_resource type="Animation" id="Animation_5s0gj"]
 length = 0.34
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -1129,7 +1286,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.08, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.34, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_5s0gj"]
+[sub_resource type="Animation" id="Animation_hkw5k"]
 length = 0.24
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -1286,7 +1443,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.08, 1, 0, 0, 0, 1, 0.24, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_hkw5k"]
+[sub_resource type="Animation" id="Animation_784wv"]
 length = 0.24
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -1443,7 +1600,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.08, 1, 0, 0, 0, 1, 0.24, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_784wv"]
+[sub_resource type="Animation" id="Animation_246a5"]
 length = 0.4
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -1600,7 +1757,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.13, 1, 0, 0, 0, 1, 0.4, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_246a5"]
+[sub_resource type="Animation" id="Animation_6jtw3"]
 length = 0.46
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -1757,7 +1914,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.46, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_6jtw3"]
+[sub_resource type="Animation" id="Animation_b1v6f"]
 length = 0.46
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -1914,7 +2071,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.2, 1, 0, 0, 0, 1, 0.46, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_b1v6f"]
+[sub_resource type="Animation" id="Animation_5iwjs"]
 length = 0.62
 loop_mode = 1
 tracks/0/type = "rotation_3d"
@@ -2072,7 +2229,7 @@ tracks/21/interp = 2
 tracks/21/loop_wrap = true
 tracks/21/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.031, 1, 0, 0, 0, 1, 0.062, 1, 0, 0, 0, 1, 0.093, 1, 0, 0, 0, 1, 0.124, 1, 0, 0, 0, 1, 0.155, 1, 0, 0, 0, 1, 0.186, 1, 0, 0, 0, 1, 0.217, 1, 0, 0, 0, 1, 0.248, 1, 0, 0, 0, 1, 0.279, 1, 0, 0, 0, 1, 0.31, 1, 0, 0, 0, 1, 0.341, 1, 0, 0, 0, 1, 0.372, 1, 0, 0, 0, 1, 0.403, 1, 0, 0, 0, 1, 0.434, 1, 0, 0, 0, 1, 0.465, 1, 0, 0, 0, 1, 0.496, 1, 0, 0, 0, 1, 0.527, 1, 0, 0, 0, 1, 0.558, 1, 0, 0, 0, 1, 0.589, 1, 0, 0, 0, 1)
 
-[sub_resource type="Animation" id="Animation_5iwjs"]
+[sub_resource type="Animation" id="Animation_8ojv4"]
 length = 0.75
 tracks/0/type = "rotation_3d"
 tracks/0/imported = false
@@ -2251,12 +2408,13 @@ _data = {
 &"JumpDescendRunL": SubResource("Animation_xlcws"),
 &"JumpDescendRunR": SubResource("Animation_er6q4"),
 &"JumpFall": SubResource("Animation_8ytrc"),
-&"JumpLand": SubResource("Animation_prf7u"),
-&"JumpLandRunL": SubResource("Animation_5s0gj"),
-&"JumpLandRunR": SubResource("Animation_hkw5k"),
-&"JumpRise": SubResource("Animation_784wv"),
-&"JumpRiseRunL": SubResource("Animation_246a5"),
-&"JumpRiseRunR": SubResource("Animation_6jtw3"),
-&"Run": SubResource("Animation_b1v6f"),
-&"Shoot": SubResource("Animation_5iwjs")
+&"JumpFlip": SubResource("Animation_prf7u"),
+&"JumpLand": SubResource("Animation_5s0gj"),
+&"JumpLandRunL": SubResource("Animation_hkw5k"),
+&"JumpLandRunR": SubResource("Animation_784wv"),
+&"JumpRise": SubResource("Animation_246a5"),
+&"JumpRiseRunL": SubResource("Animation_6jtw3"),
+&"JumpRiseRunR": SubResource("Animation_b1v6f"),
+&"Run": SubResource("Animation_5iwjs"),
+&"Shoot": SubResource("Animation_8ojv4")
 }

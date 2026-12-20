@@ -3,6 +3,11 @@ extends "res://scripts/characters/hero_visual.gd"
 ## (AimDraw), then holds the aim (AimHold). Left click while aiming: releases and
 ## nocks the next arrow (Shoot). No arrow in hand outside of aiming.
 ## A click during the draw is kept and fires as soon as the bow is drawn.
+## arrow_released is emitted at the release (the start of Shoot): the player
+## launches the projectile from arrow_origin().
+
+## The bow string lets go: launch an arrow.
+signal arrow_released
 
 ## Scale of hand_R (the bone of the arrow modelled in the hand) when the arrow is hidden.
 const ARROW_HIDDEN_SCALE := 0.001
@@ -14,7 +19,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if _shot_queued and _aiming and _upper_state() == "Hold":
 		_shot_queued = false
-		_upper_playback().travel("Shoot")
+		_shoot()
 
 
 func primary_action() -> void:
@@ -22,9 +27,22 @@ func primary_action() -> void:
 		return
 	match _upper_state():
 		"Hold":
-			_upper_playback().travel("Shoot")
+			_shoot()
 		"Draw":
 			_shot_queued = true
+
+
+## Where the arrow leaves: the bow grip (left hand), global position.
+func arrow_origin() -> Vector3:
+	var hand := _skeleton.find_bone("hand_L") if _skeleton != null else -1
+	if hand < 0:
+		return global_position + Vector3.UP * 1.4
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(hand).origin
+
+
+func _shoot() -> void:
+	_upper_playback().travel("Shoot")
+	arrow_released.emit()
 
 
 ## Current aim state: Draw, Hold or Shoot.

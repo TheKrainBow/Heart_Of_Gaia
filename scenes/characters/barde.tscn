@@ -7,6 +7,9 @@
 [node name="Barde" type="Node3D"]
 script = ExtResource("2_visual")
 moves = ExtResource("3_moves")
+air_jump_kind = "spin"
+air_jump_up_speed = 8.5
+air_jump_duration = 0.6
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 rotation = Vector3(0, 3.1415927, 0)

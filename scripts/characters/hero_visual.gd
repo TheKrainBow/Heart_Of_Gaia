@@ -4,7 +4,8 @@ extends Node3D
 ## - air: JumpRise, then JumpDescend past the apex, then JumpFall for long falls,
 ##   see set_airborne(). Rise, descend and land blend in their running variants
 ##   (the run goes on for two strides in the air) with the horizontal speed, led
-##   by the leg that was not pushing off;
+##   by the leg that was not pushing off. The air jump plays the hero's own move,
+##   see air_jump_kind and air_jump();
 ## - land: one-shot JumpLand when touching the ground again;
 ## - aim (upper body, optional): blended in while aiming, see _make_aim_layer();
 ## - gesture (upper body, or full body, see _gestures_full_body()): the hero's
@@ -13,6 +14,7 @@ extends Node3D
 ## Hero scripts extend this one and implement primary_action().
 
 const AimPitchModifier := preload("res://scripts/characters/aim_pitch_modifier.gd")
+const SpinStreaks := preload("res://scripts/vfx/spin_streaks.gd")
 
 ## Library name of the hand-authored animations (assets/animations/<hero>.tres).
 const MOVES := "moves"
@@ -36,7 +38,10 @@ const UPPER_BODY_BONES: PackedStringArray = [
 	"drum",
 ]
 const FULL_BODY_ANIMATIONS: PackedStringArray = ["Action", "Hit"]
-const AIR_STATES: PackedStringArray = ["ground", "rise", "descend", "fall"]
+const AIR_STATES: PackedStringArray = ["ground", "rise", "descend", "fall", "air_jump"]
+## Animation (moves library) of each kind of air jump. The leap is the running
+## jump's take-off, left leg first.
+const AIR_JUMP_ANIMATIONS := {"flip": "JumpFlip", "leap": "JumpRiseRunL", "spin": "JumpSpin"}
 ## Rising faster than this (m/s) when leaving the ground: a jump, JumpRise plays.
 const JUMP_SPEED := 1.0
 ## Near the apex (rising slower than this, m/s) the rise turns into the fall.
@@ -65,6 +70,24 @@ const RUN_RIGHT_LANDS := 0.72
 ## Seconds airborne needed for JumpLand to play on touching the ground.
 @export var land_min_air_time: float = 0.25
 
+@export_group("Air jump")
+## Move of the second jump, off a ring of air: flip (tucked front flip), leap (no
+## turn, a running leap thrown forward) or spin (straight body turning around itself).
+@export_enum("flip", "leap", "spin") var air_jump_kind: String = "flip"
+## Vertical speed given by the air jump (m/s).
+@export var air_jump_up_speed: float = 6.5
+## Horizontal speed added along the move keys, or the facing without them (m/s).
+@export var air_jump_forward_speed: float = 0.0
+## Seconds of the move (its animation is time-scaled to match).
+@export var air_jump_duration: float = 0.5
+## Speed lines stream past the hero during the flight that follows the air jump.
+@export var air_jump_speed_lines: bool = false
+## Turns of the flip or the spin.
+@export var air_jump_turns: float = 1.0
+## Height above the feet of the point the flip turns around (metres): about the
+## hips of the tucked body.
+@export var flip_pivot_height: float = 0.95
+
 var _player: AnimationPlayer
 var _tree: AnimationTree
 var _skeleton: Skeleton3D
@@ -80,6 +103,8 @@ var _air_state := "ground"
 var _air_state_time := 0.0
 ## Leg thrown forward first in a running jump: "L" or "R".
 var _jump_front := "R"
+## Seconds since the air jump started; negative when not air jumping.
+var _air_jump_time := -1.0
 
 
 func _ready() -> void:
@@ -110,6 +135,7 @@ func _process(delta: float) -> void:
 	if _air_time >= 0.0:
 		_air_time += delta
 	_air_state_time += delta
+	_update_air_jump(delta)
 
 
 ## Ground speed in m/s. backwards plays the walk in reverse (aiming while backing off).
@@ -138,6 +164,7 @@ func set_airborne(airborne: bool, vertical_speed: float, horizontal_speed: float
 			_tree.set("parameters/land/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 		_air_time = -1.0
 		_set_air_state("ground")
+		_stop_air_jump()
 		return
 	if _air_time < 0.0:
 		_air_time = 0.0
@@ -156,6 +183,75 @@ func set_airborne(airborne: bool, vertical_speed: float, horizontal_speed: float
 		_set_air_state("descend")
 	elif _air_state == "descend" and _air_state_time > long_fall_time:
 		_set_air_state("fall")
+	elif _air_state == "air_jump" and _air_jump_time < 0.0:
+		_set_air_state("descend")
+
+
+## Air jump: plays the move of air_jump_kind, then goes on with the descent.
+func air_jump() -> void:
+	if _tree == null:
+		return
+	if _air_time < 0.0:
+		_air_time = 0.0
+	var anim_name := "%s/%s" % [MOVES, AIR_JUMP_ANIMATIONS[air_jump_kind]]
+	var length := 1.0
+	if _player.has_animation(anim_name):
+		length = _player.get_animation(anim_name).length
+	_tree.set("parameters/air_jump/scale", length / maxf(air_jump_duration, 0.05))
+	if air_jump_kind == "leap":
+		# The descent goes on with the running leap, left leg first.
+		_tree.set("parameters/descend/blend_amount", 1.0)
+		for node in ["descend", "land_anim"]:
+			_tree.set("parameters/%s_lead/transition_request" % node, "L")
+	elif air_jump_kind == "spin":
+		var streaks := SpinStreaks.new()
+		streaks.lifetime = air_jump_duration
+		add_child(streaks)
+	_set_air_state("air_jump")
+	_air_jump_time = 0.0
+
+
+func is_air_jumping() -> bool:
+	return _air_jump_time >= 0.0
+
+
+## Horizontal speed added (x) and vertical speed (y) of the air jump, m/s.
+func air_jump_speeds() -> Vector2:
+	return Vector2(air_jump_forward_speed, air_jump_up_speed)
+
+
+## Rotation of the flip (forward) or the spin (counterclockwise seen from above)
+## in radians; 0 for the leap or when not air jumping.
+func air_jump_angle() -> float:
+	if _air_jump_time < 0.0 or air_jump_kind == "leap":
+		return 0.0
+	var t := clampf(_air_jump_time / maxf(air_jump_duration, 0.05), 0.0, 1.0)
+	if air_jump_kind == "spin":
+		# Thrown hard by the kick, slowing down as the body opens.
+		return TAU * air_jump_turns * (1.0 - pow(1.0 - t, 2.0))
+	# Flip: slow out of the kick, fastest tucked, slowing again as the body opens.
+	return TAU * air_jump_turns * t - 0.6 * sin(TAU * t)
+
+
+func _update_air_jump(delta: float) -> void:
+	if _air_jump_time < 0.0:
+		return
+	_air_jump_time += delta
+	if _air_jump_time >= air_jump_duration:
+		_stop_air_jump()
+		return
+	if air_jump_kind == "spin":
+		transform = Transform3D(Basis(Vector3.UP, air_jump_angle()), Vector3.ZERO)
+	elif air_jump_kind == "flip":
+		# The hero faces -Z: a negative turn around X sends the head forward and down.
+		var turn := Basis(Vector3.RIGHT, -air_jump_angle())
+		var pivot := Vector3(0.0, flip_pivot_height, 0.0)
+		transform = Transform3D(turn, pivot - turn * pivot)
+
+
+func _stop_air_jump() -> void:
+	_air_jump_time = -1.0
+	transform = Transform3D.IDENTITY
 
 
 ## 0 for a standing jump, 1 for a running leap, in between when walking.
@@ -328,6 +424,9 @@ func _build_tree() -> void:
 	_add_speed_blend(blend, "rise", "JumpRise")
 	_add_speed_blend(blend, "descend", "JumpDescend")
 	blend.add_node("fall", _moves_animation("JumpFall"))
+	blend.add_node("air_jump_anim", _moves_animation(AIR_JUMP_ANIMATIONS[air_jump_kind]))
+	blend.add_node("air_jump", AnimationNodeTimeScale.new())
+	blend.connect_node("air_jump", 0, "air_jump_anim")
 	blend.add_node("air", _transition(AIR_STATES, 0.18))
 	blend.connect_node("air", 0, "loco")
 	for i in range(1, AIR_STATES.size()):
