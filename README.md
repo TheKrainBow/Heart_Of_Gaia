@@ -9,6 +9,15 @@ Gardien (bouclier), Archer, Tambour. Moteur : Godot 4.8 stable (GDScript).
 - Python 3.12+ avec `gdtoolkit==4.*` (`gdformat`, `gdlint`)
 - Git + Git LFS
 
+## Prototype jouable
+
+Lancer le jeu (`F5` dans l'éditeur) : menu de choix du héros, puis aire de jeu avec des cubes.
+
+- ZQSD / WASD : se déplacer (relatif à la caméra) · Espace : sauter · K : dash
+- J : action (animation Action) · H : réaction (animation Hit, pour tester)
+- Souris : orbiter la caméra · Échap : libérer la souris · clic gauche : la recapturer
+- M : retour au menu de choix
+
 ## Vérifications
 
 ```powershell

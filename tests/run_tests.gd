@@ -20,12 +20,49 @@ var _failures := 0
 func _initialize() -> void:
 	for hero_name in HEROES:
 		_check_hero(hero_name, HEROES[hero_name])
+	await _check_play_scenes()
 	if _failures == 0:
 		print("ALL TESTS PASSED")
 		quit(0)
 	else:
 		print("%d CHECK(S) FAILED" % _failures)
 		quit(1)
+
+
+## Start screen, playground and player: they load, and the player gets the chosen hero.
+func _check_play_scenes() -> void:
+	print("Play scenes")
+	var menu := load("res://scenes/ui/main_menu.tscn") as PackedScene
+	var menu_instance: Node = menu.instantiate() if menu != null else null
+	_check(menu_instance != null, "main menu scene instantiates")
+	if menu_instance != null:
+		menu_instance.free()
+
+	var game = root.get_node("Game")
+	game.selected_hero = "Archer"
+	var playground := load("res://scenes/world/playground.tscn") as PackedScene
+	_check(playground != null, "playground scene loads")
+	if playground == null:
+		return
+	var level := playground.instantiate()
+	root.add_child(level)
+	# Nodes added during _initialize only get _ready on the next frame.
+	await process_frame
+	var player := level.find_child("Player", true, false) as CharacterBody3D
+	_check(player != null, "playground contains a Player")
+	if player != null:
+		var visual := player.find_child("Visual", true, false)
+		var hero: Node = null
+		if visual != null and visual.get_child_count() > 0:
+			hero = visual.get_child(0)
+		_check(hero != null and hero.name == "Archer", "player loads the chosen hero (Archer)")
+		_check(
+			hero != null and hero.find_child("AnimationPlayer", true, false) != null,
+			"chosen hero has an AnimationPlayer"
+		)
+	root.remove_child(level)
+	level.free()
+	game.selected_hero = game.DEFAULT_HERO
 
 
 func _check(condition: bool, message: String) -> void:
