@@ -1,4 +1,4 @@
-# Esprits Rythme
+# Heart of Gaïa
 
 Jeu de rythme type RPG, PC, 3e personne, coop en ligne. Trois héros « esprits sylvestres » :
 Gardien (bouclier), Archer, Tambour. Moteur : Godot 4.8 stable (GDScript).
