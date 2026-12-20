@@ -1,36 +1,104 @@
 extends CharacterBody3D
-## Third-person controller for the chosen hero: run, jump, dash, one-shot actions,
-## orbit camera. Movement runs in _physics_process; input is buffered in
-## _unhandled_input so a press between two physics ticks is not lost.
+## Third-person shooter controller for the chosen hero: walk, sprint (Shift), jump,
+## dash, aim (right click, held) and the hero's primary action (left click).
+## In the air the move keys steer Quake / Counter-Strike style (air strafe) and the
+## hero faces the camera direction. Ledges up to step_height are climbed by walking
+## into them (stairs); the mouse wheel zooms the camera.
+## Over-the-shoulder camera: the hero stands left of the screen centre, where the
+## reticle is. While aiming the hero faces the camera direction and walks slower.
+## Movement runs in _physics_process; input is buffered in _unhandled_input so a
+## press between two physics ticks is not lost.
 
-@export var walk_speed: float = 4.5
+@export var walk_speed: float = 5.5
+@export var sprint_speed: float = 9.0
+@export var aim_speed: float = 3.2
 @export var ground_accel: float = 40.0
-@export var air_accel: float = 10.0
+## Air control: speed gained per second along the wished direction, in multiples of
+## the move speed. The rest of the velocity is kept, so strafing while turning the
+## camera curves the jump; the horizontal speed never grows past the larger of the
+## speed in hand and the move speed.
+@export var air_accel: float = 4.0
 @export var jump_velocity: float = 6.0
 @export var dash_speed: float = 12.0
 @export var dash_duration: float = 0.2
 @export var turn_speed: float = 12.0
+@export var aim_turn_speed: float = 20.0
 @export var mouse_sensitivity: float = 0.003
 @export var respawn_height: float = -10.0
-@export var camera_offset: Vector3 = Vector3(0.0, 1.4, 0.0)
+
+@export_group("Camera")
+## Height of the camera pivot above the body centre (which is 0.9 m above the feet).
+@export var camera_height: float = 0.85
+@export var aim_camera_height: float = 1.05
+## Sideways offset of the camera (metres, to the right of the hero).
+@export var shoulder_offset: float = 1.0
+@export var aim_shoulder_offset: float = 1.0
+@export var camera_distance: float = 3.2
+@export var aim_camera_distance: float = 2.4
+@export var camera_fov: float = 65.0
+@export var aim_camera_fov: float = 55.0
+## Camera move between the normal and aiming framings, in seconds.
+@export var camera_aim_time: float = 0.18
+@export var min_pitch: float = -1.1
+@export var max_pitch: float = 0.9
+## Mouse wheel zoom of the normal framing (the aiming framing does not change).
+@export var min_camera_distance: float = 1.8
+@export var max_camera_distance: float = 9.0
+@export var zoom_step: float = 0.6
+## How fast the camera reaches the zoom distance, 1/s.
+@export var zoom_smoothing: float = 12.0
+
+@export_group("Stairs")
+## Highest ledge climbed just by walking into it (metres). Also the distance the
+## body sticks to the ground when walking down.
+@export var step_height: float = 0.55
+## How fast the hero and camera catch up with the body after a step, 1/s.
+@export var step_smoothing: float = 14.0
 
 var _hero: Node3D
 var _spawn_position: Vector3
 var _yaw: float = 0.0
-var _pitch: float = -0.2
+var _pitch: float = -0.15
+var _aiming := false
+## 0 = normal camera framing, 1 = aiming framing.
+var _camera_aim_blend := 0.0
 var _jump_requested := false
 var _dash_requested := false
 var _action_requested := false
+var _primary_requested := false
 var _hit_requested := false
 var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
+var _zoom_target := 0.0
+var _zoom := 0.0
+## Vertical offset of the visual and the camera from the body, eased to 0 after a step.
+var _step_offset := 0.0
+var _visual_base_y := 0.0
+## Radius of the body capsule: how far past a ledge's edge the step-up probes.
+var _body_radius := 0.35
 
 @onready var _visual_root: Node3D = $Visual
 @onready var _camera_pivot: Node3D = $CameraPivot
+@onready var _spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
+@onready var _camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+@onready var _reticle: Control = $HUD/Reticle
 
 
 func _ready() -> void:
 	_spawn_position = global_position
+	_yaw = rotation.y
+	_spring_arm.add_excluded_object(get_rid())
+	_spring_arm.position = Vector3(shoulder_offset, 0.0, 0.0)
+	_spring_arm.spring_length = camera_distance
+	_zoom_target = camera_distance
+	_zoom = camera_distance
+	_visual_base_y = _visual_root.position.y
+	floor_snap_length = step_height
+	var capsule := ($CollisionShape3D as CollisionShape3D).shape as CapsuleShape3D
+	if capsule != null:
+		_body_radius = capsule.radius
+	_camera.fov = camera_fov
+	_reticle.visible = false
 	_load_hero()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -45,15 +113,28 @@ func _load_hero() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var motion := event as InputEventMouseMotion
-	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if motion != null and captured:
 		_yaw -= motion.relative.x * mouse_sensitivity
-		_pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, -1.0, 0.3)
+		_pitch = clampf(_pitch - motion.relative.y * mouse_sensitivity, min_pitch, max_pitch)
 		return
 
+	# A click on the freed mouse only captures it again.
 	var button := event as InputEventMouseButton
-	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+	if (
+		button != null
+		and button.pressed
+		and button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	):
+		var out := 1.0 if button.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0
+		_zoom_target = clampf(
+			_zoom_target + out * zoom_step, min_camera_distance, max_camera_distance
+		)
+		return
+	if button != null and button.pressed and not captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("ui_cancel"):
@@ -66,13 +147,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dash_requested = true
 	elif event.is_action_pressed("action"):
 		_action_requested = true
+	elif event.is_action_pressed("primary") and captured:
+		_primary_requested = true
+	elif event.is_action_pressed("sprint") and _aiming:
+		pass  # TODO(lock-on): Gardien and Barde lock the target under the reticle.
 
-	# Debug key for animation work: H plays the Hit reaction.
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_H:
+	if key == null or not key.pressed or key.echo:
+		return
+	# Debug key for animation work: H plays the Hit reaction.
+	if key.physical_keycode == KEY_H:
 		_hit_requested = true
-
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_M:
+	elif key.physical_keycode == KEY_M:
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
@@ -85,55 +171,178 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	_jump_requested = false
 
+	_aiming = (Input.is_action_pressed("aim") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Basis(Vector3.UP, _yaw) * Vector3(input.x, 0.0, input.y)
 	if direction.length() > 1.0:
 		direction = direction.normalized()
+	# Shift is the lock-on key while aiming (TODO), so no sprint then.
+	var sprinting := Input.is_action_pressed("sprint") and not _aiming and direction.length() > 0.1
+	var speed := walk_speed
+	if _aiming:
+		speed = aim_speed
+	elif sprinting:
+		speed = sprint_speed
+	speed *= _hero_scale()
 
 	if _dash_requested and is_on_floor() and _dash_time_left <= 0.0:
 		_dash_time_left = dash_duration
 		_dash_direction = direction if direction.length() > 0.1 else -transform.basis.z
 		_dash_direction.y = 0.0
 		_dash_direction = _dash_direction.normalized()
-		_hero_call("play_one_shot", &"Action")
+		_hero_call("play_one_shot", [&"Action"])
 	_dash_requested = false
 
 	if _dash_time_left > 0.0:
 		_dash_time_left -= delta
 		velocity.x = _dash_direction.x * dash_speed
 		velocity.z = _dash_direction.z * dash_speed
+	elif is_on_floor():
+		var target := direction * speed
+		velocity.x = move_toward(velocity.x, target.x, ground_accel * delta)
+		velocity.z = move_toward(velocity.z, target.z, ground_accel * delta)
 	else:
-		var target := direction * walk_speed
-		var accel := ground_accel if is_on_floor() else air_accel
-		velocity.x = move_toward(velocity.x, target.x, accel * delta)
-		velocity.z = move_toward(velocity.z, target.z, accel * delta)
+		_air_move(direction, speed, delta)
 
+	var was_on_floor := is_on_floor()
+	var height_before := global_position.y
+	var climbed := _step_up(delta)
 	move_and_slide()
-
-	var horizontal := Vector2(velocity.x, velocity.z)
-	var moving := is_on_floor() and horizontal.length() > 0.1
-	if moving:
-		var facing := atan2(-velocity.x, -velocity.z)
-		rotation.y = lerp_angle(rotation.y, facing, turn_speed * delta)
-	_hero_call("set_moving", moving)
-
-	if _action_requested:
-		_action_requested = false
-		_hero_call("play_one_shot", &"Action")
-	if _hit_requested:
-		_hit_requested = false
-		_hero_call("play_one_shot", &"Hit")
+	if climbed > 0.0:
+		_step_offset -= climbed
+	elif was_on_floor and is_on_floor():
+		# Snapped down a step: ease the visual down instead of popping.
+		var drop := global_position.y - height_before
+		if drop < -0.08:
+			_step_offset -= drop
+	_update_facing(delta, direction.length() > 0.1)
+	_update_hero(sprinting)
 
 	if global_position.y < respawn_height:
 		global_position = _spawn_position
 		velocity = Vector3.ZERO
 
 
-func _process(_delta: float) -> void:
-	_camera_pivot.global_position = global_position + camera_offset
+func _process(delta: float) -> void:
+	_step_offset *= exp(-step_smoothing * delta)
+	_visual_root.position.y = _visual_base_y + _step_offset
+	_zoom = lerpf(_zoom, _zoom_target, 1.0 - exp(-zoom_smoothing * delta))
+	_camera_aim_blend = move_toward(
+		_camera_aim_blend, 1.0 if _aiming else 0.0, delta / maxf(camera_aim_time, 0.01)
+	)
+	var t := smoothstep(0.0, 1.0, _camera_aim_blend)
+	var height := lerpf(camera_height, aim_camera_height, t)
+	_camera_pivot.global_position = global_position + Vector3(0.0, height + _step_offset, 0.0)
 	_camera_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+	_spring_arm.position.x = lerpf(shoulder_offset, aim_shoulder_offset, t)
+	_spring_arm.spring_length = lerpf(_zoom, aim_camera_distance, t)
+	_camera.fov = lerpf(camera_fov, aim_camera_fov, t)
+	_reticle.visible = _aiming
 
 
-func _hero_call(method: StringName, argument: Variant) -> void:
+## Aiming, or steering in the air: face where the camera looks. Otherwise: face
+## the direction of travel.
+func _update_facing(delta: float, steering: bool) -> void:
+	var horizontal := Vector2(velocity.x, velocity.z)
+	if _aiming or (steering and not is_on_floor()):
+		rotation.y = lerp_angle(rotation.y, _yaw, clampf(aim_turn_speed * delta, 0.0, 1.0))
+	elif is_on_floor() and horizontal.length() > 0.1:
+		var facing := atan2(-velocity.x, -velocity.z)
+		rotation.y = lerp_angle(rotation.y, facing, clampf(turn_speed * delta, 0.0, 1.0))
+
+
+## Quake-style air acceleration: adds speed along the wished direction until the
+## velocity's share along it reaches the move speed, without braking the rest.
+func _air_move(direction: Vector3, speed: float, delta: float) -> void:
+	if direction.length() < 0.01:
+		return
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var cap := maxf(horizontal.length(), speed)
+	var wish := direction.normalized()
+	var wish_speed := speed * direction.length()
+	var missing := wish_speed - horizontal.dot(wish)
+	if missing <= 0.0:
+		return
+	horizontal += wish * minf(air_accel * wish_speed * delta, missing)
+	horizontal = horizontal.limit_length(cap)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+
+## Walking into a ledge no higher than step_height lifts the body onto it, so the
+## next move_and_slide carries on over the top. Returns the height climbed.
+func _step_up(delta: float) -> float:
+	var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if not is_on_floor() or velocity.y > 0.0 or motion.length() < 0.001:
+		return 0.0
+	var start := global_transform
+	var hit := PhysicsTestMotionResult3D.new()
+	if not _test_motion(start, motion, hit) or not _hits_wall(hit):
+		return 0.0
+	# Up, forward over the ledge, then down onto it. The probe goes one body radius
+	# forward so the round bottom of the capsule lands on the top, not on the edge.
+	var up := Vector3.UP * step_height
+	if _test_motion(start, up, hit):
+		up = hit.get_travel()
+	var raised := start.translated(up)
+	var forward := motion.normalized() * maxf(motion.length(), _body_radius)
+	if _test_motion(raised, forward, hit):
+		return 0.0  # Still blocked up there: a wall, not a step.
+	var over := raised.translated(forward)
+	if not _test_motion(over, -up, hit) or _hits_wall(hit):
+		return 0.0
+	var height := over.origin.y + hit.get_travel().y - start.origin.y
+	if height <= 0.01:
+		return 0.0
+	global_position.y += height
+	return height
+
+
+func _test_motion(from: Transform3D, motion: Vector3, result: PhysicsTestMotionResult3D) -> bool:
+	var parameters := PhysicsTestMotionParameters3D.new()
+	parameters.from = from
+	parameters.motion = motion
+	parameters.margin = safe_margin
+	return PhysicsServer3D.body_test_motion(get_rid(), parameters, result)
+
+
+## True if one of the contacts is too steep to walk on. The floor under the body
+## is often among the contacts, so all of them are checked.
+func _hits_wall(hit: PhysicsTestMotionResult3D) -> bool:
+	for i in hit.get_collision_count():
+		if hit.get_collision_normal(i).angle_to(Vector3.UP) > floor_max_angle + 0.01:
+			return true
+	return false
+
+
+func _update_hero(sprinting: bool) -> void:
+	var horizontal := Vector2(velocity.x, velocity.z)
+	var ground_speed := horizontal.length() if is_on_floor() else 0.0
+	var forward := -global_transform.basis.z
+	var backwards := horizontal.dot(Vector2(forward.x, forward.z)) < -0.3 * horizontal.length()
+	_hero_call("set_locomotion", [ground_speed, sprinting, _aiming and backwards])
+	_hero_call("set_airborne", [not is_on_floor(), velocity.y, horizontal.length()])
+	_hero_call("set_aiming", [_aiming])
+	_hero_call("set_aim_pitch", [_pitch])
+
+	if _primary_requested:
+		_primary_requested = false
+		_hero_call("primary_action", [])
+	if _action_requested:
+		_action_requested = false
+		_hero_call("play_one_shot", [&"Action"])
+	if _hit_requested:
+		_hit_requested = false
+		_hero_call("play_one_shot", [&"Hit"])
+
+
+## Move speed factor asked by the hero (1 when it has none).
+func _hero_scale() -> float:
+	if _hero != null and _hero.has_method("move_speed_scale"):
+		return _hero.move_speed_scale()
+	return 1.0
+
+
+func _hero_call(method: StringName, arguments: Array) -> void:
 	if _hero != null and _hero.has_method(method):
-		_hero.call(method, argument)
+		_hero.callv(method, arguments)

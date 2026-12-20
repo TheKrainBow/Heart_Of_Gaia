@@ -1,10 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/characters/Esprit_Tambour.glb" id="1_model"]
-[ext_resource type="Script" path="res://scripts/characters/hero_visual.gd" id="2_visual"]
+[ext_resource type="Script" path="res://scripts/characters/barde_visual.gd" id="2_visual"]
+[ext_resource type="AnimationLibrary" path="res://assets/animations/barde.tres" id="3_moves"]
 
-[node name="Tambour" type="Node3D"]
+[node name="Barde" type="Node3D"]
 script = ExtResource("2_visual")
+moves = ExtResource("3_moves")
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 rotation = Vector3(0, 3.1415927, 0)

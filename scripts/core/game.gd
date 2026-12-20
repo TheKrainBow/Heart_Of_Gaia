@@ -4,7 +4,7 @@ extends Node
 const HERO_SCENES := {
 	"Gardien": "res://scenes/characters/gardien.tscn",
 	"Archer": "res://scenes/characters/archer.tscn",
-	"Tambour": "res://scenes/characters/tambour.tscn",
+	"Barde": "res://scenes/characters/barde.tscn",
 }
 const DEFAULT_HERO := "Gardien"
 

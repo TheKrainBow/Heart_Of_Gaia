@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/characters/gardien.tscn" id="1_gardien"]
 [ext_resource type="PackedScene" path="res://scenes/characters/archer.tscn" id="2_archer"]
-[ext_resource type="PackedScene" path="res://scenes/characters/tambour.tscn" id="3_tambour"]
+[ext_resource type="PackedScene" path="res://scenes/characters/barde.tscn" id="3_barde"]
 [ext_resource type="Script" path="res://scripts/tools/free_camera.gd" id="4_camera"]
 
 [sub_resource type="Environment" id="Environment_grove"]
@@ -39,7 +39,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 0)
 [node name="Archer" parent="." instance=ExtResource("2_archer")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[node name="Tambour" parent="." instance=ExtResource("3_tambour")]
+[node name="Barde" parent="." instance=ExtResource("3_barde")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 0)
 
 [node name="FreeCamera" type="Camera3D" parent="."]

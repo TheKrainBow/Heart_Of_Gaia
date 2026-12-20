@@ -1,10 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/characters/Esprit_Archer.glb" id="1_model"]
-[ext_resource type="Script" path="res://scripts/characters/hero_visual.gd" id="2_visual"]
+[ext_resource type="Script" path="res://scripts/characters/archer_visual.gd" id="2_visual"]
+[ext_resource type="AnimationLibrary" path="res://assets/animations/archer.tres" id="3_moves"]
 
 [node name="Archer" type="Node3D"]
 script = ExtResource("2_visual")
+moves = ExtResource("3_moves")
+aim_pitch_bones = PackedStringArray("spine", "chest")
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 rotation = Vector3(0, 3.1415927, 0)

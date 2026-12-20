@@ -60,14 +60,14 @@ theme_override_constants/separation = 12
 [node name="Gardien" type="Button" parent="Center/Panel/Margin/Layout/Heroes"]
 custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
-text = "Gardien (bouclier)"
+text = "Gardien"
 
 [node name="Archer" type="Button" parent="Center/Panel/Margin/Layout/Heroes"]
 custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
 text = "Archer"
 
-[node name="Tambour" type="Button" parent="Center/Panel/Margin/Layout/Heroes"]
+[node name="Barde" type="Button" parent="Center/Panel/Margin/Layout/Heroes"]
 custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
-text = "Tambour"
+text = "Barde"
