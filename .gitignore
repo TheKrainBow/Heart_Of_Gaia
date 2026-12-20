@@ -1,0 +1,19 @@
+# Godot 4 : fichiers générés
+.godot/
+*.translation
+*.tmp
+*.import.bak
+
+# Exports
+export/
+/android/
+/builds/
+
+# Éditeurs / OS
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

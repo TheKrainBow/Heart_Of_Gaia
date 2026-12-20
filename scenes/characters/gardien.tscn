@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/characters/Esprit_Gardien_Bouclier.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/characters/hero_visual.gd" id="2_visual"]
+
+[node name="Gardien" type="Node3D"]
+script = ExtResource("2_visual")
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+rotation = Vector3(0, 3.1415927, 0)

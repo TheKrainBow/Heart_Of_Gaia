@@ -1,0 +1,11 @@
+{
+	"godotTools.editorPath.godot4": "C:\\Users\\matag\\AppData\\Local\\Microsoft\\WinGet\\Links\\godot.exe",
+	"files.eol": "\n",
+	"files.insertFinalNewline": true,
+	"files.trimTrailingWhitespace": true,
+	"[gdscript]": {
+		"editor.insertSpaces": false,
+		"editor.tabSize": 4,
+		"editor.detectIndentation": false
+	}
+}
