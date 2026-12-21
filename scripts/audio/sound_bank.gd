@@ -28,6 +28,11 @@ static func build_all() -> Dictionary:
 	}
 
 
+## One beat of the drum, not looping: what the enemies play on every beat.
+static func drum_soft() -> AudioStreamWAV:
+	return _drum_beat(false)
+
+
 ## One beat of the background drum, looping: deep, round and quiet.
 static func drum_loop() -> AudioStreamWAV:
 	return _drum_beat(true)

@@ -8,6 +8,7 @@ extends CharacterBody3D
 ## heroes). Local to each client: the server does not relay the enemies.
 
 const JudgementPopup := preload("res://scripts/ui/judgement_popup.gd")
+const SoundBank := preload("res://scripts/audio/sound_bank.gd")
 
 const MODEL_PATH := "res://assets/enemies/Ennemi_Chevalier_Squelette.glb"
 const AURA_COLOR := Color(0.69, 0.31, 1.0)
@@ -34,6 +35,12 @@ const RED_GLOW := Color(4.6, 0.25, 0.0)
 const PULSING_GLOWS: PackedStringArray = ["Lueur_Yeux", "Lueur_Coeur"]
 const GLOW_PARTS := {"Lueur_Yeux": "eyes", "Lueur_Coeur": "heart", "Lueur_Lame": "blade"}
 
+## The knight is what drums: a 3D drum on every beat, heard from afar (the drum of the
+## Conductor is silent, it only keeps the time).
+const DRUM_DB := -2.0
+const DRUM_UNIT_SIZE := 7.0
+const DRUM_MAX_DISTANCE := 45.0
+
 ## A hero closer than this (m) wakes the knight.
 const AGGRO_RANGE := 13.0
 ## Past this distance (m) from the hero, or from its post, the knight gives up.
@@ -52,7 +59,7 @@ const BLEND := 0.2
 
 ## The sword falls this long (s) after the start of the Attack clip.
 const ATTACK_HIT_AT := 0.55
-## Beats the knight waits, after a strike, before it warns again.
+## Beats between a strike and the next red pulse: a full silent drum in between.
 const REST_BEATS := 2.0
 ## A parry whose shield is planted within these times (s) of the strike is perfect:
 ## at most this early, at most this late.
@@ -84,6 +91,7 @@ var _clip_started := false
 var _struck := false
 var _judged := false
 var _watched: Node = null
+var _drum: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -115,8 +123,22 @@ func _ready() -> void:
 	_light.light_energy = AURA_ENERGY
 	_light.position.y = AURA_HEIGHT
 	add_child(_light)
+	_drum = AudioStreamPlayer3D.new()
+	_drum.stream = SoundBank.drum_soft()
+	_drum.bus = SoundBank.BUS_AMBIENCE
+	_drum.volume_db = DRUM_DB
+	_drum.unit_size = DRUM_UNIT_SIZE
+	_drum.max_distance = DRUM_MAX_DISTANCE
+	_drum.position.y = AURA_HEIGHT
+	add_child(_drum)
+	Conductor.beat.connect(_on_beat)
 	rotation.y = randf() * TAU
 	_play(&"Idle")
+
+
+## True from the start of the warning until the sword has fallen.
+func is_attacking() -> bool:
+	return _state in [&"windup", &"attack"] and not _struck
 
 
 func state() -> StringName:
@@ -192,7 +214,7 @@ func _physics_process(delta: float) -> void:
 		&"chase":
 			if hero_distance > LEASH_RANGE or _post_distance() > POST_RANGE:
 				_state = &"return"
-			elif hero_distance < ATTACK_RANGE and _clock >= _next_warn:
+			elif hero_distance < ATTACK_RANGE and _clock >= _next_warn and not _others_busy():
 				_begin_windup()
 			else:
 				_turn_toward(to_hero, delta)
@@ -225,7 +247,7 @@ func _physics_process(delta: float) -> void:
 ## Warns on the next drum (red pulse); the sword falls on the one after.
 func _begin_windup() -> void:
 	var beat := Conductor.beat_duration()
-	_warn_time = ceilf(_clock / beat) * beat
+	_warn_time = maxf(ceilf(_clock / beat) * beat, maxf(_next_warn, _others_free_at()))
 	_strike_time = _warn_time + beat
 	_state = &"windup"
 	_busy = true
@@ -246,6 +268,25 @@ func _update_attack() -> void:
 	if _clip_started and not _struck and _clock >= _strike_time:
 		_struck = true
 		_next_warn = _strike_time + REST_BEATS * Conductor.beat_duration()
+
+
+## True while another knight is preparing or swinging a strike that has not fallen yet:
+## two knights never attack at the same time.
+func _others_busy() -> bool:
+	for other in get_tree().get_nodes_in_group(&"enemy"):
+		if other != self and other.is_attacking():
+			return true
+	return false
+
+
+## Earliest time of the warning of this knight: one drum after the last strike of another
+## one, so that the knights take turns, one drum after the other.
+func _others_free_at() -> float:
+	var free_at := 0.0
+	for other in get_tree().get_nodes_in_group(&"enemy"):
+		if other != self:
+			free_at = maxf(free_at, other.strike_time() + Conductor.beat_duration())
+	return free_at
 
 
 func _nearest_hero() -> Node3D:
@@ -286,10 +327,15 @@ func _turn_toward(direction: Vector3, delta: float) -> void:
 func _play(clip: StringName, speed := 1.0, restart := false) -> void:
 	if _anim == null or not _anim.has_animation(clip):
 		return
+	# The speed lives in speed_scale only: a stale one (the run) must never reach a swing.
+	_anim.speed_scale = speed
 	if _anim.current_animation == clip and _anim.is_playing() and not restart:
-		_anim.speed_scale = speed
 		return
-	_anim.play(clip, BLEND, speed)
+	_anim.play(clip, BLEND)
+
+
+func _on_beat(_index: int) -> void:
+	_drum.play()
 
 
 func _on_animation_finished(clip: StringName) -> void:
@@ -327,15 +373,15 @@ func _beat_phase() -> float:
 
 
 ## Glow of the eyes and the heart: a soft violet pulse on every drum, and the red
-## pulse of the warning; the eyes and the blade stay red until the strike has fallen.
+## pulse of the warning; the eyes and the blade stay red until the attack is done.
 func _apply_glow() -> void:
 	var soul := 0.0
 	if Conductor.is_running():
 		soul = _pulse(_beat_phase())
 	var warning := _red_pulse(_clock - _warn_time)
-	var attacking := _state in [&"windup", &"attack"] and not _judged
+	# From the warning to the end of the attack, the eyes and the blade stay red.
 	var hold := 0.0
-	if attacking and _clock >= _warn_time and _clock < _strike_time + 0.25:
+	if _state in [&"windup", &"attack"] and _clock >= _warn_time:
 		hold = 1.0
 	_light.light_energy = AURA_ENERGY + PULSE_ENERGY * soul + RED_ENERGY * maxf(warning, hold * 0.4)
 	_light.light_color = AURA_COLOR.lerp(RED_COLOR, maxf(warning, hold * 0.6))

@@ -1,5 +1,14 @@
 [next]
 
+[v1.3.1]
+Enemies
+• The drum now comes from the knights (3D, on every beat): the nearer, the louder, so you hear them coming
+• Knights take turns: never two attacks at once, one after the other, a drum apart
+• A knight rests one full drum between two attacks, and its eyes and blade stay red until the attack is done
+
+Fixes
+• A knight no longer swings at triple speed after running: its strike falls on the drum again
+
 [v1.3.0]
 World
 • The gate of the village is open: a trail leads through the forest beyond it, to a clearing at its end

@@ -1,5 +1,5 @@
 extends Node
-## Musical clock (autoload). Plays the quiet, deep background drum at 65 BPM and
+## Musical clock (autoload). Plays a silent drum at 65 BPM (the enemies make the sound) and
 ## tells where the beat is. The clock reads the audio playback position, never
 ## frame counts: the drum loop is exactly one beat long, so the position inside
 ## the loop plus the number of loops is the position in the song.
@@ -8,7 +8,9 @@ extends Node
 signal beat(index: int)
 
 const BPM := 65.0
-const DRUM_DB := -15.0
+## The Conductor drum is silent: the enemies are what drums (3D, on every beat), so that
+## the drum tells where they are. The player still follows its position as the clock.
+const DRUM_DB := -80.0
 const SoundBank := preload("res://scripts/audio/sound_bank.gd")
 
 var _player: AudioStreamPlayer
