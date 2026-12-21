@@ -18,6 +18,8 @@ signal roster_changed
 signal room_entered(room: String)
 ## The connection or the room request failed; message is for the player.
 signal room_failed(message: String)
+## The open rooms: [{"name": String, "count": int, "heroes": [hero names taken]}].
+signal rooms_listed(rooms: Array)
 ## claim_hero() answered: the hero is ours, or someone else was faster.
 signal hero_claimed(hero: String)
 signal hero_refused(hero: String, message: String)
@@ -166,12 +168,43 @@ func send_event(kind: String, data: Variant = null) -> void:
 
 
 func _request(room_name: String, player_name: String, create: bool) -> void:
-	leave()
-	var address := server_address.strip_edges()
 	room_name = room_name.strip_edges()
 	if room_name.is_empty():
 		room_failed.emit("Entre le nom de la salle.")
 		return
+	var request := {"room": room_name, "name": player_name, "create": create}
+	# Already connected (the room list was open): use the same connection.
+	if _is_connected() and room.is_empty():
+		_pending = request
+		_send_pending()
+	else:
+		_connect(request)
+
+
+## Asks the server for the open rooms (connecting first if needed); the answer is
+## rooms_listed. Does nothing while a connection attempt is under way.
+func fetch_rooms() -> void:
+	if _is_connected():
+		_srv_list.rpc_id(1)
+	elif _pending.is_empty():
+		_connect({"list": true})
+
+
+## True once connected to the server (client side), in a room or not.
+func _is_connected() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	# The default peer of a SceneTree is an offline one that reports being connected.
+	return (
+		peer is ENetMultiplayerPeer
+		and not is_server
+		and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	)
+
+
+## Opens the connection; request (a room request or {"list": true}) is sent once it is up.
+func _connect(request: Dictionary) -> void:
+	leave()
+	var address := server_address.strip_edges()
 	var host := address
 	var port := DEFAULT_PORT
 	if address.contains(":") and address.count(":") == 1:
@@ -183,7 +216,7 @@ func _request(room_name: String, player_name: String, create: bool) -> void:
 		room_failed.emit("Adresse invalide.")
 		return
 	multiplayer.multiplayer_peer = peer
-	_pending = {"room": room_name, "name": player_name, "create": create}
+	_pending = request
 	var timer := get_tree().create_timer(CONNECT_TIMEOUT)
 	_connect_timer = timer
 	timer.timeout.connect(
@@ -195,9 +228,15 @@ func _request(room_name: String, player_name: String, create: bool) -> void:
 
 func _on_connected() -> void:
 	_connect_timer = null
-	if _pending.is_empty():
-		return
-	_srv_enter.rpc_id(1, _pending["create"], _pending["room"], _pending["name"])
+	_send_pending()
+
+
+func _send_pending() -> void:
+	if _pending.has("room"):
+		_srv_enter.rpc_id(1, _pending["create"], _pending["room"], _pending["name"])
+	elif _pending.has("list"):
+		_pending = {}
+		_srv_list.rpc_id(1)
 
 
 func _on_connection_failed() -> void:
@@ -217,11 +256,15 @@ func _on_server_disconnected() -> void:
 func _cli_enter_result(ok: bool, message: String, room_name: String) -> void:
 	_pending = {}
 	if not ok:
-		leave()
 		room_failed.emit(message)
 		return
 	room = room_name
 	room_entered.emit(room_name)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cli_rooms(rooms: Array) -> void:
+	rooms_listed.emit(rooms)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -272,6 +315,27 @@ func room_summary() -> Dictionary:
 	for key: String in _rooms:
 		summary[_rooms[key]["name"]] = (_rooms[key]["players"] as Array).size()
 	return summary
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _srv_list() -> void:
+	if not is_server:
+		return
+	var rooms: Array = []
+	for key: String in _rooms:
+		var entry: Dictionary = _rooms[key]
+		var heroes: Array = []
+		for id: int in entry["players"]:
+			if _players[id]["hero"] != "":
+				heroes.append(_players[id]["hero"])
+		rooms.append(
+			{"name": entry["name"], "count": (entry["players"] as Array).size(), "heroes": heroes}
+		)
+	rooms.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return str(a["name"]).naturalnocasecmp_to(str(b["name"])) < 0
+	)
+	_cli_rooms.rpc_id(multiplayer.get_remote_sender_id(), rooms)
 
 
 @rpc("any_peer", "call_remote", "reliable")

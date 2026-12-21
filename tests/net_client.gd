@@ -36,6 +36,14 @@ func _initialize() -> void:
 		func(id: int, kind: String, data: Variant) -> void:
 			print("EVENT from ", id, ": ", kind, " ", data)
 	)
+	_net.rooms_listed.connect(
+		func(rooms: Array) -> void:
+			print("ROOMS ", rooms)
+			quit(0)
+	)
+	if "--list" in args:
+		_net.fetch_rooms()
+		return
 	if "--create" in args:
 		_net.create_room(room, player_name)
 	else:

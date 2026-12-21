@@ -85,6 +85,8 @@ func _initialize() -> void:
 ## Start screen, playground and player: they load, and the player gets the chosen hero.
 func _check_play_scenes() -> void:
 	print("Play scenes")
+	# The join page asks the server for rooms: never the real one from the tests.
+	root.get_node("Net").server_address = "127.0.0.1:1"
 	var menu := load(HERO_SELECT) as PackedScene
 	var menu_instance: Node = menu.instantiate() if menu != null else null
 	var title := load("res://scenes/ui/main_menu.tscn") as PackedScene
@@ -98,7 +100,7 @@ func _check_play_scenes() -> void:
 		title_instance._show(title_instance._settings)
 		_check(title_instance.page() == "settings", "main menu: settings page opens")
 		title_instance._show(title_instance._join)
-		_check(title_instance.page() == "online", "main menu: online page opens")
+		_check(title_instance.page() == "join", "main menu: join page opens")
 		root.remove_child(title_instance)
 		title_instance.free()
 	_check(menu_instance != null, "hero select scene instantiates")

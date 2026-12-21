@@ -1,6 +1,10 @@
 [next]
 Multiplayer
+• Join a room shows the list of open rooms with their players and heroes, refreshed every few seconds: click one to join it
 • The game connects to the game server by itself: there is no server address to type any more
+
+Compatibility
+• The server must run this version: older servers do not know the room list
 
 [v1.0.0]
 Multiplayer

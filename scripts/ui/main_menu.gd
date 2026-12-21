@@ -11,6 +11,8 @@ const TITLE_FONTS: PackedStringArray = [
 	"Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", "Georgia", "serif"
 ]
 const ACCENT := Color(1.0, 0.72, 0.35)
+## Seconds between two refreshes of the room list.
+const ROOM_REFRESH := 3.0
 const BUTTON_SIZE := Vector2(300.0, 50.0)
 
 ## Where the camera looks, its distance behind the plaza and how far it sways.
@@ -22,17 +24,19 @@ const BUTTON_SIZE := Vector2(300.0, 50.0)
 
 var _time := 0.0
 var _home: Control
+var _create: Control
 var _join: Control
 var _settings: Control
 var _room: LineEdit
 var _player: LineEdit
+var _join_player: LineEdit
 var _status: Label
-var _online_title: Label
-var _online_button: Button
+var _join_status: Label
+var _create_button: Button
+var _room_list: VBoxContainer
+var _refresh_timer: Timer
 var _home_status: Label
 var _host_button: Button
-## True on the online page when it creates a room, false when it joins one.
-var _creating := true
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -45,6 +49,7 @@ func _ready() -> void:
 	_sway(0.0)
 	Net.room_entered.connect(_on_room_entered)
 	Net.room_failed.connect(_on_room_failed)
+	Net.rooms_listed.connect(_on_rooms_listed)
 	_home_status.text = Net.notice
 	Net.notice = ""
 
@@ -60,28 +65,33 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Name of the visible page: "home", "online" or "settings".
+## Name of the visible page: "home", "create", "join" or "settings".
 func page() -> String:
+	if _create.visible:
+		return "create"
 	if _join.visible:
-		return "online"
+		return "join"
 	if _settings.visible:
 		return "settings"
 	return "home"
 
 
-## Creates (or joins, see _creating) the room on the server; the answer comes from
-## Net.room_entered or Net.room_failed.
+## Creates the room typed in the create page; the answer comes from Net.room_entered
+## or Net.room_failed.
 func submit() -> void:
-	var player_name := _player.text.strip_edges()
-	Settings.player_name = player_name if not player_name.is_empty() else "Joueur"
+	_save_choices(_player.text)
 	Settings.room_name = _room.text.strip_edges()
 	Settings.save_settings()
 	_set_status("Connexion au serveur…")
-	_online_button.disabled = true
-	if _creating:
-		Net.create_room(Settings.room_name, Settings.player_name)
-	else:
-		Net.join_room(Settings.room_name, Settings.player_name)
+	_create_button.disabled = true
+	Net.create_room(Settings.room_name, Settings.player_name)
+
+
+## Joins the room room_name of the list.
+func join(room_name: String) -> void:
+	_save_choices(_join_player.text)
+	_set_status("Connexion à la salle…")
+	Net.join_room(room_name, Settings.player_name)
 
 
 func _sway(time: float) -> void:
@@ -96,7 +106,7 @@ func _on_room_entered(_room_name: String) -> void:
 
 
 func _on_room_failed(message: String) -> void:
-	_online_button.disabled = false
+	_create_button.disabled = false
 	_set_status(message)
 
 
@@ -105,19 +115,28 @@ func _go_to_hero_select() -> void:
 
 
 func _show(page_control: Control) -> void:
-	for control in [_home, _join, _settings]:
+	for control in [_home, _create, _join, _settings]:
 		(control as Control).visible = control == page_control
+	_refresh_timer.paused = page_control != _join
 	if page_control == _home:
+		# Back from the online pages: close the connection they opened.
+		Net.leave()
 		Settings.save_settings()
 		_home_status.text = ""
 		_host_button.grab_focus()
-	elif page_control == _join:
+	elif page_control == _create:
 		_set_status("")
 		_room.grab_focus()
+	elif page_control == _join:
+		_set_status("")
+		_show_rooms_message("Recherche des salles…")
+		Net.fetch_rooms()
+		_refresh_timer.start()
 
 
 func _set_status(text: String) -> void:
 	_status.text = text
+	_join_status.text = text
 
 
 func _build_ui() -> void:
@@ -145,9 +164,14 @@ func _build_ui() -> void:
 	root.add_child(band)
 
 	_home = _build_home()
-	_join = _build_online()
+	_create = _build_create()
+	_join = _build_join()
+	_refresh_timer = Timer.new()
+	_refresh_timer.wait_time = ROOM_REFRESH
+	_refresh_timer.timeout.connect(Net.fetch_rooms)
+	add_child(_refresh_timer)
 	_settings = _build_settings()
-	for page_control in [_home, _join, _settings]:
+	for page_control in [_home, _create, _join, _settings]:
 		root.add_child(page_control)
 	_show(_home)
 
@@ -174,10 +198,10 @@ func _build_home() -> Control:
 	column.add_child(spacer)
 
 	_host_button = _button("Créer une salle")
-	_host_button.pressed.connect(_open_online.bind(true))
+	_host_button.pressed.connect(_show.bind(_create))
 	column.add_child(_host_button)
 	var join_button := _button("Rejoindre une salle")
-	join_button.pressed.connect(_open_online.bind(false))
+	join_button.pressed.connect(_show.bind(_join))
 	column.add_child(join_button)
 	var settings_button := _button("Paramètres")
 	settings_button.pressed.connect(func() -> void: _show(_settings))
@@ -191,10 +215,9 @@ func _build_home() -> Control:
 	return page_root
 
 
-func _build_online() -> Control:
-	var card := _card("Partie en ligne")
+func _build_create() -> Control:
+	var card := _card("Créer une salle")
 	var column := card.get_meta("column") as VBoxContainer
-	_online_title = (column.get_child(0) as Label)
 	_player = _field(column, "Ton nom", Settings.player_name, Net.MAX_NAME_LENGTH)
 	_room = _field(
 		column,
@@ -204,31 +227,95 @@ func _build_online() -> Control:
 	)
 	for field in [_player, _room]:
 		(field as LineEdit).text_submitted.connect(func(_text: String) -> void: submit())
-	_status = Label.new()
-	_status.add_theme_color_override("font_color", ACCENT)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(380.0, 44.0)
-	column.add_child(_status)
+	_status = _status_label(column)
+	var buttons := _button_row(column)
+	var back := _small_button("Retour")
+	back.pressed.connect(func() -> void: _show(_home))
+	buttons.add_child(back)
+	_create_button = _small_button("Créer la salle")
+	_create_button.pressed.connect(submit)
+	buttons.add_child(_create_button)
+	return card
+
+
+## The list of open rooms: one button per room, refreshed every ROOM_REFRESH seconds.
+func _build_join() -> Control:
+	var card := _card("Rejoindre une salle")
+	var column := card.get_meta("column") as VBoxContainer
+	_join_player = _field(column, "Ton nom", Settings.player_name, Net.MAX_NAME_LENGTH)
+	var caption := Label.new()
+	caption.text = "Salles ouvertes"
+	column.add_child(caption)
+	_room_list = VBoxContainer.new()
+	_room_list.add_theme_constant_override("separation", 6)
+	_room_list.custom_minimum_size = Vector2(380.0, 150.0)
+	column.add_child(_room_list)
+	_join_status = _status_label(column)
+	var buttons := _button_row(column)
+	var back := _small_button("Retour")
+	back.pressed.connect(func() -> void: _show(_home))
+	buttons.add_child(back)
+	var refresh := _small_button("Actualiser")
+	refresh.pressed.connect(Net.fetch_rooms)
+	buttons.add_child(refresh)
+	return card
+
+
+## Fills the list with the rooms the server sent (see Net.rooms_listed).
+func _on_rooms_listed(rooms: Array) -> void:
+	for child in _room_list.get_children():
+		_room_list.remove_child(child)
+		child.queue_free()
+	if rooms.is_empty():
+		_show_rooms_message("Aucune salle ouverte : crées-en une !")
+		return
+	for room: Dictionary in rooms:
+		var heroes := ", ".join(room["heroes"])
+		var button := Button.new()
+		button.text = (
+			"%s   ·   %d/%d%s"
+			% [room["name"], room["count"], Net.MAX_PLAYERS, "   ·   " + heroes if heroes else ""]
+		)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = int(room["count"]) >= Net.MAX_PLAYERS
+		button.pressed.connect(join.bind(room["name"]))
+		_room_list.add_child(button)
+	_set_status("")
+
+
+func _show_rooms_message(text: String) -> void:
+	for child in _room_list.get_children():
+		_room_list.remove_child(child)
+		child.queue_free()
+	var message := Label.new()
+	message.text = text
+	message.add_theme_color_override("font_color", Color(0.75, 0.75, 0.7))
+	_room_list.add_child(message)
+
+
+func _save_choices(player_text: String) -> void:
+	var player_name := player_text.strip_edges()
+	Settings.player_name = player_name if not player_name.is_empty() else "Joueur"
+	_player.text = Settings.player_name
+	_join_player.text = Settings.player_name
+	Settings.save_settings()
+
+
+func _status_label(column: VBoxContainer) -> Label:
+	var label := Label.new()
+	label.add_theme_color_override("font_color", ACCENT)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(380.0, 44.0)
+	column.add_child(label)
+	return label
+
+
+func _button_row(column: VBoxContainer) -> HBoxContainer:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
-	var back := _small_button("Retour")
-	back.pressed.connect(func() -> void: _show(_home))
-	buttons.add_child(back)
-	_online_button = _small_button("Créer la salle")
-	_online_button.pressed.connect(submit)
-	buttons.add_child(_online_button)
-	return card
-
-
-## Opens the online page to create a room (true) or to join one (false).
-func _open_online(creating: bool) -> void:
-	_creating = creating
-	_online_title.text = "Créer une salle" if creating else "Rejoindre une salle"
-	_online_button.text = "Créer la salle" if creating else "Rejoindre"
-	_online_button.disabled = false
-	_show(_join)
+	return buttons
 
 
 ## A captioned text field added to column.
