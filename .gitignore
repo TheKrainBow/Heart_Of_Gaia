@@ -20,3 +20,6 @@ Thumbs.db
 
 # Copies d'origine des GLB, hors dépôt (les versions suivies sont dans assets/characters/)
 /Esprit_*.glb*
+
+# Archives de ressources d'origine à la racine (les fichiers extraits sont dans assets/)
+/*.zip
