@@ -1,0 +1,31 @@
+[next]
+
+[v1.0.0]
+Multiplayer
+• Create a room with the name you like, or join an existing one by its name; up to 3 players per room
+• A game needs at least 2 players: one Gardien and one Archer. The village shows which heroes are still missing
+• Choose your hero on the plaza: heroes already taken by others are dimmed under their player's name, and a list shows who chose what
+• You see the other players in the village with their name above their head, their movement, jumps, attacks and arrows
+• Rooms live on a dedicated server, so nobody needs to open a port
+
+Heroes
+• Three heroes: Gardien (parry with a shield), Archer (aim and shoot arrows that stick into the scenery) and Barde (drum)
+• Third person camera over the shoulder; right click to aim, mouse wheel to zoom
+• Sprint, jump, dash, and a second jump in the air with a move of its own for each hero
+• Steer in the air with the move keys, Quake style
+• Walk up stairs and ledges without jumping
+
+World
+• A village with a plaza, houses, a drummers' stage and a campfire, surrounded by a dense forest
+• Villagers walk around the village; talk to them with E
+• Wind in the grass and the trees
+
+Sounds
+• Footsteps, jumps, landings, bow, shield, drum, campfire and a quiet drum beat in the background
+
+Settings
+• Graphics quality (shadows, terrain, heroes, level of detail) and volumes, kept between launches
+• Your player name, the server address and the room name are remembered
+
+Compatibility
+• First version: players and server must run the same version
