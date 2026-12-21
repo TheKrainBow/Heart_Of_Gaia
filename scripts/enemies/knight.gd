@@ -25,6 +25,8 @@ const WALK_CLIP_SPEED := 1.4
 const ATTACK_RANGE := 4.0
 ## Length (s) of the Taunt clip: the server has no animation to tell it is over.
 const TAUNT_TIME := 1.6
+## A knight keeps its target at least this long (s) before it may change.
+const RETARGET_TIME := 1.0
 const TURN_SPEED := 7.0
 const GRAVITY := 25.0
 
@@ -53,6 +55,7 @@ var _post := Vector3.ZERO
 var _next_warn := 0.0
 var _stun_until := -10.0
 var _taunt_until := 0.0
+var _target_until := -10.0
 var _stun_start := -10.0
 var _stun_hurt := false
 
@@ -67,7 +70,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var hero := _nearest_hero()
+	_update_target()
+	var hero := _target
 	if role == Role.LOCAL:
 		_watch(hero)
 	var to_hero := Vector3.ZERO
@@ -120,6 +124,54 @@ func _physics_process(delta: float) -> void:
 			_play(&"Walk", clampf(speed / WALK_CLIP_SPEED, 0.6, 3.6))
 		else:
 			_play(&"Idle")
+
+
+## Chooses whom to fight (see _choose_target), not more than once per RETARGET_TIME and never in
+## the middle of a series.
+func _update_target() -> void:
+	if _target != null and not is_instance_valid(_target):
+		_target = null
+	if _state in [&"windup", &"attack", &"stun"] and _target != null:
+		return
+	if _state != &"chase":
+		_target = _nearest_hero()
+		_target_until = -10.0
+		return
+	if _target != null and _clock < _target_until:
+		return
+	_target_until = _clock + RETARGET_TIME
+	_target = _choose_target()
+
+
+## The Gardien takes most of the aggro: the MAX_FIGHTERS knights closest to him fight him, and
+## the others rush the Archer or the Barde (the nearest one). Without a Gardien, or without
+## anybody else, everybody fights the nearest hero.
+func _choose_target() -> Node3D:
+	var tank: Node3D = null
+	var others: Array = []
+	for node in _heroes():
+		var hero := node as Node3D
+		if hero == null:
+			continue
+		if hero.has_method("is_gardien") and hero.is_gardien():
+			tank = hero
+		else:
+			others.append(hero)
+	if tank == null or others.is_empty():
+		return _nearest_hero()
+	var team: Array = []
+	for other in _enemies():
+		var locked: bool = other.state() in [&"windup", &"attack", &"stun"]
+		if (locked and other.target() == tank) or (not locked and other.state() == &"chase"):
+			team.append(other)
+	team.sort_custom(func(a: Node, b: Node) -> bool: return a._closer_than(b, tank))
+	if self in team.slice(0, MAX_FIGHTERS):
+		return tank
+	var best: Node3D = others[0]
+	for hero: Node3D in others:
+		if _flat_distance(hero) < _flat_distance(best):
+			best = hero
+	return best
 
 
 ## Warns on the next free drum (red pulse); the strikes follow from the pattern.
@@ -176,7 +228,7 @@ func _update_attack() -> void:
 
 ## Seconds a strike waits for a parry that is on its way: the lag of the hero it strikes.
 func _grace() -> float:
-	var hero := _nearest_hero()
+	var hero := target() if target() != null else _nearest_hero()
 	var lag: float = hero.lag if hero != null and "lag" in hero else 0.0
 	return hit_grace + lag
 
@@ -184,7 +236,7 @@ func _grace() -> float:
 ## The sword has fallen (at `hit_time`, on the drum clock): a hero in reach whose shield is
 ## not up is hit.
 func _land_strike(hit_time: float = INF) -> void:
-	var hero := _nearest_hero()
+	var hero := target() if target() != null else _nearest_hero()
 	if hero == null or _blocked or not hero.has_method("take_hit"):
 		return
 	var offset := hero.global_position - global_position
@@ -304,7 +356,10 @@ func _wants_to_call(hero: Node3D, role: StringName) -> bool:
 func _fighters(hero: Node3D) -> Array:
 	var peers: Array = []
 	for other in _enemies():
-		if other.state() in [&"chase", &"windup", &"attack", &"stun"]:
+		if (
+			other.state() in [&"chase", &"windup", &"attack", &"stun"]
+			and (other.target() == null or other.target() == hero)
+		):
 			peers.append(other)
 	peers.sort_custom(func(a: Node, b: Node) -> bool: return a._closer_than(b, hero))
 	return peers.slice(0, MAX_FIGHTERS)
@@ -469,7 +524,7 @@ func aim_error(origin: Vector3, direction: Vector3) -> float:
 
 
 ## The state of the knight for the clients, to send 20 times a second: [x, z, yaw, state, hp,
-## time of the red pulse of its series], positions relative to `origin`.
+## time of the red pulse of its series, id of the player it fights], positions relative to `origin`.
 func snapshot(origin: Vector3) -> Array:
 	return [
 		global_position.x - origin.x,
@@ -477,5 +532,6 @@ func snapshot(origin: Vector3) -> Array:
 		rotation.y,
 		STATES.find(_state),
 		hp,
-		_warn_time
+		_warn_time,
+		_target.peer_id if _target != null and "peer_id" in _target else 0
 	]

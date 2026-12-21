@@ -28,6 +28,7 @@ func _ready() -> void:
 	Net.state_received.connect(_on_state)
 	Net.event_received.connect(_on_event)
 	Net.hit_received.connect(_on_hit)
+	Net.knights_received.connect(_on_knights)
 	Net.connection_lost.connect(_on_connection_lost)
 	_refresh()
 
@@ -78,6 +79,13 @@ func _on_state(
 func _on_event(id: int, kind: String, data: Variant) -> void:
 	if _puppets.has(id):
 		_puppets[id].apply_event(kind, data)
+
+
+## The hearts the team has left, as the server counts them.
+func _on_knights(_snapshots: Array, health: int) -> void:
+	var player := get_parent()
+	if player != null and player.has_method("set_team_health"):
+		player.set_team_health(health)
 
 
 ## An enemy struck us (the server says so): our own player takes the blow.

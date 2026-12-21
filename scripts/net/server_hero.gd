@@ -30,7 +30,13 @@ func guarding_at(time: float) -> bool:
 	)
 
 
-## A knight strikes: the player's own game plays the blow.
+## True for the Gardien: the one who takes most of the aggro.
+func is_gardien() -> bool:
+	return hero_name == "Gardien"
+
+
+## A knight strikes: the team loses a heart and the player's own game plays the blow.
 func take_hit(from: Vector3) -> void:
+	arena.lose_heart()
 	var net: Node = get_node("/root/Net")
 	net.send_hit(peer_id, from - arena.global_position)

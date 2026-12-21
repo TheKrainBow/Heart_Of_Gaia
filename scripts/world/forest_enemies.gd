@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 ## The snapshots of the server, in the order of the posts.
-func _on_knights(snapshots: Array) -> void:
+func _on_knights(snapshots: Array, _health: int) -> void:
 	var nodes := get_children()
 	for i in mini(nodes.size(), snapshots.size()):
 		if snapshots[i] is Array:

@@ -1,6 +1,18 @@
 [next]
 
 
+[v1.5.0]
+Heroes
+• A shared health of 7 hearts shows at the top of the screen: when any hero is hit, the team loses a heart. With none left they all come back after 5 seconds
+
+Enemies
+• The Gardien draws most of the aggro: the four knights closest to him fight him, the others rush the Archer or the Barde. They cannot block: every strike on them lands
+
+Compatibility
+• Players and server must both update (the server sends the hearts and who each knight fights)
+
+
+
 [v1.4.2]
 Fixes
 • The sound of a perfect parry is much softer: the pulses of the knights can be heard

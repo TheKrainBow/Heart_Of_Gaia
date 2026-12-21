@@ -32,8 +32,9 @@ signal state_received(
 	peer_id: int, position: Vector3, velocity: Vector3, yaw: float, pitch: float, flags: int
 )
 signal event_received(peer_id: int, kind: String, data: Variant)
-## The knights of the room, as the server sees them (see Knight.snapshot()).
-signal knights_received(snapshots: Array)
+## The knights of the room, as the server sees them (see Knight.snapshot()), and the hearts
+## the team has left.
+signal knights_received(snapshots: Array, health: int)
 ## An enemy struck us: from where.
 signal hit_received(from: Vector3)
 
@@ -43,6 +44,8 @@ const DEFAULT_SERVER := "gaia.maagosti.fr"
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 3
 const MAX_ROOMS := 20
+## Hearts the heroes of a game share: a blow on any of them takes one.
+const TEAM_HEALTH := 7
 const MAX_NAME_LENGTH := 16
 const MAX_ROOM_LENGTH := 24
 const CONNECT_TIMEOUT := 8.0
@@ -443,8 +446,8 @@ func _cli_state(
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 2)
-func _cli_knights(snapshots: Array) -> void:
-	knights_received.emit(snapshots)
+func _cli_knights(snapshots: Array, health: int) -> void:
+	knights_received.emit(snapshots, health)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -649,12 +652,12 @@ func send_hit(id: int, from: Vector3) -> void:
 		_cli_hit.rpc_id(id, from)
 
 
-## Server: the knights of a room to its players.
-func send_knights(key: String, snapshots: Array) -> void:
+## Server: the knights of a room and the team's hearts, to its players.
+func send_knights(key: String, snapshots: Array, health: int) -> void:
 	if not _rooms.has(key):
 		return
 	for id: int in _rooms[key]["players"]:
-		_cli_knights.rpc_id(id, snapshots)
+		_cli_knights.rpc_id(id, snapshots, health)
 
 
 ## True if a time said by a client is not from the future nor too old to be believed.

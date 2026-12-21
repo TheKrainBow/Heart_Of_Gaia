@@ -152,6 +152,8 @@ var _shape: CollisionShape3D
 var _drum: AudioStreamPlayer3D
 var _blip: AudioStreamPlayer3D
 var _watched: Node = null
+## The hero this knight fights (see knight.gd), or null.
+var _target: Node3D
 
 
 func _ready() -> void:
@@ -422,6 +424,24 @@ func _shield_of(hero: Node3D) -> Node:
 	return hero.hero() if hero != null and hero.has_method("hero") else null
 
 
+## The hero this knight fights, or null (also when that hero has left).
+func target() -> Node3D:
+	if _target == null or not is_instance_valid(_target) or not _heroes().has(_target):
+		return null
+	return _target
+
+
+## The local Gardien parries: it concerns this knight only if it is the one it fights.
+func _on_parry_started() -> void:
+	if _is_my_target():
+		judge_parry()
+
+
+## True when the hero of this screen is the one this knight fights.
+func _is_my_target() -> bool:
+	return true
+
+
 ## Listens to the parries of the hero (only the Gardien has any).
 func _watch(hero: Node3D) -> void:
 	if hero == null or hero == _watched:
@@ -431,9 +451,9 @@ func _watch(hero: Node3D) -> void:
 	if (
 		visual != null
 		and visual.has_signal("parry_started")
-		and not visual.is_connected("parry_started", judge_parry)
+		and not visual.is_connected("parry_started", _on_parry_started)
 	):
-		visual.connect("parry_started", judge_parry)
+		visual.connect("parry_started", _on_parry_started)
 
 
 ## Sets the life points (a hit, or what the server says) and the hearts.

@@ -10,10 +10,12 @@ const FOLLOW := 14.0
 const TURN := 12.0
 const GROUND := 0.05
 
-var _target := Vector3.ZERO
+var _goal := Vector3.ZERO
 var _target_yaw := 0.0
 var _placed := false
 var _speed := 0.0
+## The player (id) the server says this knight fights.
+var _target_id := 0
 
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _process(delta: float) -> void:
 		return
 	_watch(_nearest_hero())
 	var before := position
-	position = position.lerp(_target, 1.0 - exp(-FOLLOW * delta))
+	position = position.lerp(_goal, 1.0 - exp(-FOLLOW * delta))
 	rotation.y = lerp_angle(rotation.y, _target_yaw, 1.0 - exp(-TURN * delta))
 	var moved := Vector2(position.x - before.x, position.z - before.z).length()
 	_speed = lerpf(_speed, moved / maxf(delta, 0.0001), 1.0 - exp(-10.0 * delta))
@@ -46,13 +48,14 @@ func _process(delta: float) -> void:
 ## What the server says of this knight: [x, z, yaw, state, hp, time of the red pulse] (see
 ## knight.gd, snapshot()).
 func apply_snapshot(data: Array) -> void:
-	if data.size() < 6:
+	if data.size() < 7:
 		return
-	_target = Vector3(float(data[0]), GROUND, float(data[1]))
+	_target_id = int(data[6])
+	_goal = Vector3(float(data[0]), GROUND, float(data[1]))
 	_target_yaw = float(data[2])
 	if not _placed:
 		_placed = true
-		position = _target
+		position = _goal
 		rotation.y = _target_yaw
 	var code := int(data[3])
 	if code < 0 or code >= STATES.size():
@@ -99,6 +102,10 @@ func _enter(state: StringName) -> void:
 ## The player sees the same kindness as the server gives: half its ping, up to a limit.
 func _forgive() -> float:
 	return minf(Net.BASE_FORGIVENESS + Net.lag_of(), Net.MAX_FORGIVENESS)
+
+
+func _is_my_target() -> bool:
+	return _target_id == Net.my_id()
 
 
 func _die() -> void:

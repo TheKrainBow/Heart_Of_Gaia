@@ -16,6 +16,8 @@ const SEND_INTERVAL := 0.05
 const HIT_GRACE := 0.08
 ## A shot is settled this long (s) after its time, once the strikes it depends on are settled.
 const SHOT_DELAY := 0.35
+## Seconds before the team gets its hearts back once it has none.
+const REFILL_TIME := 5.0
 const VILLAGE := "res://scenes/world/village.tscn"
 ## The parts of the village that are solid: the floor, and what builds the village and the forest
 ## (the same code and seed as the clients', so the knights bump into the same trees).
@@ -27,11 +29,15 @@ var room_key := ""
 var _heroes: Node3D
 var _forest: Node3D
 var _since := 0.0
+## The hearts the team shares, and when they come back after the last one.
+var _health := 0
+var _refill_at := INF
 ## Shots waiting to be settled: [time, origin, direction, forgiveness], origin in world coordinates.
 var _shots: Array = []
 
 
 func _ready() -> void:
+	_health = get_node("/root/Net").TEAM_HEALTH
 	_build_world()
 	_heroes = Node3D.new()
 	_heroes.name = "Heroes"
@@ -93,7 +99,8 @@ func parry(id: int, time: float) -> void:
 		return
 	hero.parry_time = time
 	for knight in _forest.get_children():
-		knight.judge_parry(time, hero.forgive)
+		if knight.target() == hero:
+			knight.judge_parry(time, hero.forgive)
 
 
 ## The Archer of player id lets go of an arrow at `time`, from `origin` along `direction`
@@ -103,6 +110,20 @@ func shot(id: int, time: float, origin: Vector3, direction: Vector3) -> void:
 	if hero == null or hero.hero_name != "Archer":
 		return
 	_shots.append([time, global_position + origin, direction, hero.forgive])
+
+
+## An enemy struck a hero: the team loses a heart. With none left they all come back a little
+## later (there is no defeat yet).
+func lose_heart() -> void:
+	if _health <= 0:
+		return
+	_health -= 1
+	if _health == 0:
+		_refill_at = get_node("/root/Net").server_time() + REFILL_TIME
+
+
+func health() -> int:
+	return _health
 
 
 func knights() -> Array:
@@ -116,10 +137,12 @@ func _physics_process(delta: float) -> void:
 		var pending: Array = _shots.pop_front()
 		for knight in _forest.get_children():
 			knight.shot_at(pending[1], pending[2], pending[0], pending[3])
+	if _health == 0 and now >= _refill_at:
+		_health = net.TEAM_HEALTH
 	_since += delta
 	if _since >= SEND_INTERVAL:
 		_since = 0.0
-		net.send_knights(room_key, snapshot())
+		net.send_knights(room_key, snapshot(), _health)
 
 
 ## The state of every knight, for the clients.

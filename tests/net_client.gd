@@ -11,6 +11,7 @@ var _hero := ""
 var _seen_states := 0
 var _seen_knights := 0
 var _last_knights: Array = []
+var _last_health := -1
 var _seen_events: PackedStringArray = []
 
 
@@ -37,9 +38,10 @@ func _initialize() -> void:
 			_seen_states += 1
 	)
 	_net.knights_received.connect(
-		func(snapshots: Array) -> void:
+		func(snapshots: Array, health: int) -> void:
 			_seen_knights += 1
 			_last_knights = snapshots
+			_last_health = health
 	)
 	_net.hit_received.connect(func(from: Vector3) -> void: print("HIT from ", from))
 	_net.event_received.connect(
@@ -87,6 +89,7 @@ func _after_enter(_room: String) -> void:
 		" first ",
 		_last_knights.front() if not _last_knights.is_empty() else []
 	)
+	print("TEAM HEALTH ", _last_health)
 	print("CLOCK OFFSET ", _net.server_time() - Time.get_ticks_msec() / 1000.0)
 	quit(0)
 

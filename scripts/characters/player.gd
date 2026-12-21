@@ -23,6 +23,7 @@ const HIT_PUSH := 5.0
 const HIT_FLASH_TIME := 0.5
 const DebugOverlay := preload("res://scripts/ui/debug_overlay.gd")
 const RemotePlayers := preload("res://scripts/net/remote_players.gd")
+const TeamHealth := preload("res://scripts/ui/team_health.gd")
 
 @export var walk_speed: float = 5.5
 @export var sprint_speed: float = 9.0
@@ -113,6 +114,7 @@ var _dash_requested := false
 var _action_requested := false
 var _primary_requested := false
 var _hit_requested := false
+var _team_health: CanvasLayer
 var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
 var _zoom_target := 0.0
@@ -160,6 +162,8 @@ func _ready() -> void:
 	add_child(PauseMenu.new())
 	add_child(NpcInteraction.new())
 	add_child(DebugOverlay.new())
+	_team_health = TeamHealth.new()
+	add_child(_team_health)
 	if Net.in_room():
 		add_child(RemotePlayers.new())
 	Conductor.start()
@@ -192,6 +196,9 @@ func _load_hero() -> void:
 ## An enemy strikes the hero (no health yet): the Hit reaction, a push away from the
 ## attacker and a red flash of the screen.
 func take_hit(from: Vector3) -> void:
+	if not Net.in_room():
+		# Alone, the player counts the hearts; online the server does (set_team_health).
+		_team_health.lose()
 	_hit_requested = true
 	var away := global_position - from
 	away.y = 0.0
@@ -210,6 +217,20 @@ func take_hit(from: Vector3) -> void:
 	var tween := create_tween()
 	tween.tween_property(flash, "color:a", 0.0, HIT_FLASH_TIME)
 	tween.tween_callback(layer.queue_free)
+
+
+## The Gardien takes most of the aggro of the enemies.
+func is_gardien() -> bool:
+	return _hero != null and _hero.has_signal("parry_started")
+
+
+## The hearts the team has left (online, what the server says).
+func set_team_health(value: int) -> void:
+	_team_health.set_health(value)
+
+
+func team_health() -> int:
+	return _team_health.health
 
 
 ## The hero node (Gardien, Archer or Barde) the player plays.

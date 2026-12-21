@@ -171,6 +171,7 @@ func _check_knight_surround(level: Node) -> void:
 	for i in guards.size():
 		var guard := guards[i] as Node3D
 		guard.set("_state", &"chase")
+		guard.set("_target", null)
 		guard.set("_strike_time", -10.0)
 		guard.global_position = (
 			hero.global_position + Vector3(2.0 + i, 0.0, 0.0).rotated(Vector3.UP, i * 1.2)
@@ -287,6 +288,7 @@ func check_spacing(level: Node) -> void:
 	hero.global_position = Vector3(0.0, 0.0, -30.0)
 	for i in 4:
 		guards[i].set("_state", &"chase")
+		guards[i].set("_target", null)
 		guards[i].set("_strike_time", -10.0)
 		guards[i].global_position = hero.global_position + Vector3(3.2, 0.0, 0.3 * i)
 	var first: Vector3 = guards[0]._slot_velocity(hero).normalized()
@@ -343,6 +345,7 @@ func check_no_freeze(level: Node) -> void:
 			guards.append(child)
 	for i in 3:
 		guards[i].set("_state", &"chase")
+		guards[i].set("_target", null)
 		guards[i].set("_strike_time", -10.0 + i)
 		guards[i].set("_next_warn", 0.0)
 		guards[i].set("_clock", 400.0 + beat)

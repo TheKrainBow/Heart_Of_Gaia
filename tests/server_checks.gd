@@ -50,7 +50,7 @@ func check_all() -> void:
 	_check(first.state() != &"taunt", "server: the taunt ends by itself (%s)" % first.state())
 	var snapshot: Array = arena.snapshot()
 	var data: Array = snapshot[0]
-	_check(snapshot.size() == 7 and data.size() == 6, "server: a snapshot per knight")
+	_check(snapshot.size() == 7 and data.size() == 7, "server: a snapshot per knight")
 	_check(int(data[3]) == KNIGHT.STATES.find(first.state()), "server: the snapshot has its state")
 	_check(
 		absf(float(data[0]) - (first.global_position.x - 1000.0)) < 0.01,
@@ -66,6 +66,7 @@ func check_all() -> void:
 	# A parry that reaches the server a little late still blocks the strike.
 	first.set("_state", &"chase")
 	first.set("_next_warn", 0.0)
+	first.set("_target", gardien)
 	first._begin_windup()
 	arena.parry(7, first.strike_time() - 0.07)
 	_check(first.get("_blocked_hits")[0], "server: a perfect parry blocks the strike")
@@ -85,6 +86,7 @@ func check_all() -> void:
 	_check(first.hp == 2, "server: a shot during the stun costs a life point (%d)" % first.hp)
 	arena.shot(7, now + 0.02, aim_from, (aim_to - aim_from).normalized())
 	_check(arena.get("_shots").is_empty(), "server: only the Archer shoots")
+	_check_aggro(arena)
 	arena.remove_hero(8)
 	_check(arena.get_node_or_null("Heroes/Hero_8") == null, "server: a hero leaves the arena")
 	root.remove_child(arena)
@@ -100,12 +102,12 @@ func check_puppet() -> void:
 	var puppet: CharacterBody3D = PUPPET.new()
 	puppet.role = KNIGHT.Role.PUPPET
 	holder.add_child(puppet)
-	puppet.apply_snapshot([1.0, -2.0, 0.5, KNIGHT.STATES.find(&"chase"), 3, -10.0])
+	puppet.apply_snapshot([1.0, -2.0, 0.5, KNIGHT.STATES.find(&"chase"), 3, -10.0, 0])
 	_check(puppet.position.distance_to(Vector3(1.0, 0.05, -2.0)) < 0.01, "puppet: placed")
 	_check(not puppet.is_in_group(&"enemy"), "puppet: not an enemy of the local game")
-	puppet.apply_snapshot([1.0, -2.0, 0.5, KNIGHT.STATES.find(&"stun"), 2, -10.0])
+	puppet.apply_snapshot([1.0, -2.0, 0.5, KNIGHT.STATES.find(&"stun"), 2, -10.0, 0])
 	_check(puppet.hp == 2 and puppet.state() == &"stun", "puppet: life points and state")
-	puppet.apply_snapshot([1.0, -2.0, 0.5, KNIGHT.STATES.find(&"dead"), 0, -10.0])
+	puppet.apply_snapshot([1.0, -2.0, 0.5, KNIGHT.STATES.find(&"dead"), 0, -10.0, 0])
 	_check(puppet.state() == &"dead", "puppet: falls when the server says so")
 	holder.queue_free()
 	var guard := SERVER_HERO.new()
@@ -118,3 +120,32 @@ func check_kindness() -> void:
 	_check(KNIGHT.verdict(0.1) == &"late", "kindness: 0.1 s late is late for a fast player")
 	_check(KNIGHT.verdict(0.1, 0.08) == &"perfect", "kindness: forgiven to a slow one")
 	_check(KNIGHT.verdict(-0.4, 0.08) == &"early", "kindness: but not by much")
+
+
+## The Gardien takes most of the aggro: four knights fight him, the others rush the Archer.
+func _check_aggro(arena: Node3D) -> void:
+	for i in 6:
+		var extra: CharacterBody3D = KNIGHT.new()
+		extra.role = KNIGHT.Role.SERVER
+		extra.heroes_root = arena.get_node("Heroes")
+		arena.knights()[0].get_parent().add_child(extra)
+		extra.global_position = (
+			arena.get_node("Heroes/Hero_7").global_position + Vector3(2.0 + i, 0, 0)
+		)
+	var on_gardien := 0
+	var on_archer := 0
+	for knight in arena.knights():
+		knight.set("_state", &"chase")
+		knight.set("_target", null)
+		knight.set("_target_until", -10.0)
+	for knight in arena.knights():
+		knight._update_target()
+		if knight.target() == arena.get_node("Heroes/Hero_7"):
+			on_gardien += 1
+		elif knight.target() == arena.get_node("Heroes/Hero_8"):
+			on_archer += 1
+	_check(on_gardien == 4, "aggro: four knights fight the Gardien (%d)" % on_gardien)
+	_check(on_archer > 0, "aggro: the others rush the Archer (%d)" % on_archer)
+	_check(arena.health() <= 7, "team: the arena counts the hearts")
+	arena.lose_heart()
+	_check(arena.health() == 6 or arena.health() == 0, "team: a blow takes a heart")
