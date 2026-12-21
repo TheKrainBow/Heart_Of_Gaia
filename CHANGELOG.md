@@ -1,4 +1,7 @@
 [next]
+
+
+[v1.4.1]
 Fixes
 • Online, knights no longer stop after their taunt: they run at you and attack again
 
