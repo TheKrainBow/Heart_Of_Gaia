@@ -1,0 +1,9 @@
+# Publishes the vX.Y.Z tags pushed to GitHub for the launcher (deploy-tags.sh), started
+# by gaia-deploy.timer. Log: deploy.log in the updates folder.
+[Unit]
+Description=Heart of Gaia: publish pushed tags for the launcher
+
+[Service]
+Type=oneshot
+Environment=DEPLOY_DIR=@DEPLOY_DIR@ UPDATES_DIR=@UPDATES_DIR@
+ExecStart=@DEPLOY_DIR@/scripts/deploy-tags.sh

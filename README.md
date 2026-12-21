@@ -51,6 +51,13 @@ Caméra par-dessus l'épaule : le héros est à gauche de l'écran, le viseur au
 À venir : en visée, Maj verrouille la cible sous le viseur (Gardien, Barde). Les flèches ne font
 pas encore de dégâts.
 
+## Lanceur (Windows)
+
+Les joueurs installent le jeu avec `heart_of_gaia-launcher.exe` (https://gaia.maagosti.fr/heart_of_gaia-launcher.exe) :
+il liste les versions publiées, montre leurs nouveautés, télécharge et lance celle choisie, et se met à jour tout seul.
+Tout est rangé dans `%APPDATA%\.heart_of_gaia` (versions installées, réglages du jeu). Seule la version exacte
+du serveur peut le rejoindre. Chaque tag `vX.Y.Z` poussé sur `master` est publié automatiquement (voir `CLAUDE.md`).
+
 ## Vérifications
 
 ```powershell

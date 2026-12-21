@@ -1,0 +1,42 @@
+#!/bin/sh
+# Deploys the game server on the latest version published for the launcher (the last
+# line of versions.txt in UPDATES_DIR, written by deploy-tags.sh), if it is not the one
+# running; nothing until a version is published. Players can always download the
+# server's version, which is the only one that can join it (scripts/net/net.gd).
+# Installed as /usr/local/sbin/gaia-update; run as root by gaia-update.timer (or by hand).
+# The deployed tag goes to $state/deployed, which the launcher reads as server.txt.
+set -eu
+dir=/opt/heart-of-gaia
+state=/var/lib/gaia-deploy
+updates=${UPDATES_DIR:-/home/heinz/gaia-updates}
+as_gaia() { runuser -u gaia -- "$@"; }
+
+exec 9>/run/gaia-update.lock
+flock -n 9 || exit 0
+mkdir -p "$state"
+cd "$dir"
+
+version=$(tail -n 1 "$updates/versions.txt" 2>/dev/null | cut -d' ' -f1 || true)
+echo "$version" | grep -Eqx '[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}' || exit 0
+latest=v$version
+current=$(cat "$state/deployed" 2>/dev/null || true)
+failed=$(cat "$state/failed" 2>/dev/null || true)
+[ "$latest" != "$current" ] && [ "$latest" != "$failed" ] || exit 0
+
+echo "deploying $latest (was ${current:-none})"
+as_gaia git fetch -q --tags --prune --prune-tags --force origin
+if as_gaia git -c advice.detachedHead=false checkout -q "$latest" &&
+   as_gaia sh -c 'echo "$1" > version.txt' sh "$version" &&
+   as_gaia godot --headless --path "$dir" --import; then
+	systemctl restart gaia-server
+	echo "$latest" > "$state/deployed"
+	echo "deployed $latest"
+else
+	echo "$latest" > "$state/failed"
+	if [ -n "$current" ]; then
+		as_gaia git checkout -q "$current"
+		as_gaia sh -c 'echo "$1" > version.txt' sh "${current#v}"
+	fi
+	echo "deploy of $latest failed, staying on ${current:-the current checkout}" >&2
+	exit 1
+fi

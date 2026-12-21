@@ -39,6 +39,10 @@ const MAX_ROOMS := 20
 const MAX_NAME_LENGTH := 16
 const MAX_ROOM_LENGTH := 24
 const CONNECT_TIMEOUT := 8.0
+## The game's version, written next to the executable by the launcher's publishing
+## (version.txt; for a server run from the sources, at the project root). Only the
+## exact same version can join: the RPCs of another one do not line up.
+const VERSION_FILE := "version.txt"
 ## Seconds between two state packets sent by a player.
 const SEND_INTERVAL := 0.05
 ## Bits of the state flags.
@@ -53,6 +57,8 @@ const EVENT_KINDS: PackedStringArray = ["air_jump", "primary", "one_shot", "arro
 
 ## True on the dedicated server.
 var is_server := false
+## This build's version ("dev" without version.txt); sent and checked at connection.
+var game_version := _read_version()
 ## Where create_room() and join_room() connect to.
 var server_address := DEFAULT_SERVER
 ## Name of the room we are in ("" when not in one) and its roster, in join order:
@@ -80,6 +86,11 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	# Versions are compared in the authentication step, before any RPC: a peer that
+	# never completes it (an older build, another version) is dropped after auth_timeout.
+	var scene := multiplayer as SceneMultiplayer
+	scene.auth_callback = _on_auth
+	scene.peer_authenticating.connect(_on_peer_authenticating)
 	var args := OS.get_cmdline_user_args()
 	var at := args.find("--server")
 	if at >= 0 and at + 1 < args.size():
@@ -257,6 +268,50 @@ func _send_pending() -> void:
 	elif _pending.has("list"):
 		_pending = {}
 		_srv_list.rpc_id(1)
+
+
+func _on_peer_authenticating(id: int) -> void:
+	if not is_server:
+		(multiplayer as SceneMultiplayer).send_auth(id, game_version.to_utf8_buffer())
+
+
+## Server: a client's version, answered "ok" or with the server's version. Client: that
+## answer.
+func _on_auth(id: int, data: PackedByteArray) -> void:
+	var scene := multiplayer as SceneMultiplayer
+	var text := data.get_string_from_utf8()
+	if is_server:
+		if text == game_version:
+			scene.send_auth(id, "ok".to_utf8_buffer())
+			scene.complete_auth(id)
+		else:
+			scene.send_auth(id, game_version.to_utf8_buffer())
+			_log("%d refused: version %s" % [id, text.left(32)])
+	elif text == "ok":
+		scene.complete_auth(id)
+	else:
+		# Not from inside the callback: closing the peer there crashes the engine.
+		_refused.call_deferred(text.left(32))
+
+
+func _refused(server_version: String) -> void:
+	leave()
+	room_failed.emit(
+		(
+			"Le serveur est en version %s, ton jeu en %s : mets le jeu à jour avec le lanceur."
+			% [server_version, game_version]
+		)
+	)
+
+
+static func _read_version() -> String:
+	var path := "res://" + VERSION_FILE
+	if OS.has_feature("template"):
+		path = OS.get_executable_path().get_base_dir().path_join(VERSION_FILE)
+	if not FileAccess.file_exists(path):
+		return "dev"
+	var text := FileAccess.get_file_as_string(path).strip_edges()
+	return text if not text.is_empty() else "dev"
 
 
 func _on_connection_failed() -> void:

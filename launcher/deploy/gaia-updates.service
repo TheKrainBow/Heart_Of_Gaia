@@ -1,0 +1,14 @@
+# Serves the launcher's updates (deploy-tags.sh writes them), port @UPDATES_PORT@,
+# behind the reverse proxy as https://gaia.maagosti.fr/.
+[Unit]
+Description=Heart of Gaia launcher update server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server --bind 0.0.0.0 --directory @UPDATES_DIR@ @UPDATES_PORT@
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

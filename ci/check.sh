@@ -35,6 +35,12 @@ godot_step "Script check (conductor)" --check-only --script res://scripts/core/c
 plain_step "gdformat --check" gdformat --check scripts tests
 plain_step "gdlint" gdlint scripts tests
 godot_step "Tests (headless)" -s res://tests/run_tests.gd
+# The launcher's manifest and version logic (launcher/Update.hpp), where a C++ compiler exists.
+if command -v g++ > /dev/null; then
+    launcher_test="$(mktemp)"
+    plain_step "Launcher test" sh -c "g++ -std=c++17 -Wall -Wextra -Werror -Ilauncher launcher/test_update.cpp -o '$launcher_test' && '$launcher_test'"
+    rm -f "$launcher_test"
+fi
 
 echo
 if [ $failed -ne 0 ]; then echo "CHECK FAILED"; exit 1; fi

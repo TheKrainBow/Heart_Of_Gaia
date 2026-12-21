@@ -14,6 +14,8 @@ config/name="Heart of Gaïa"
 config/description="Jeu de rythme type RPG coopératif. Esprits sylvestres."
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+config/use_custom_user_dir=true
+config/custom_user_dir_name=".heart_of_gaia"
 
 [audio]
 

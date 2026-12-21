@@ -1,7 +1,7 @@
 extends SceneTree
 ## Scripted client for trying a running server (see scripts/net/server_main.gd).
 ## godot --headless --path . -s res://tests/net_client.gd -- \
-##   --address 127.0.0.1 --room Test --name Alice --create|--join --hero Archer
+##   --address 127.0.0.1 --room Test --name Alice --create|--join --hero Archer [--version 1.2.0]
 ## Connects, enters the room, takes the hero, moves for a few seconds and prints what
 ## it sees (roster, the other players' states and events), then quits.
 
@@ -19,6 +19,7 @@ func _initialize() -> void:
 	var player_name := _arg(args, "--name", "Bot")
 	_hero = _arg(args, "--hero", "")
 	_net.server_address = _arg(args, "--address", "127.0.0.1")
+	_net.game_version = _arg(args, "--version", _net.game_version)
 	_net.room_entered.connect(func(r: String) -> void: print("ENTERED ", r))
 	_net.room_failed.connect(
 		func(m: String) -> void:

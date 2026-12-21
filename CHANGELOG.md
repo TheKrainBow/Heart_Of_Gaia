@@ -1,4 +1,14 @@
 [next]
+Launcher
+• A Windows launcher installs the game, keeps it up to date and shows what changed in each version: download heart_of_gaia-launcher.exe from https://gaia.maagosti.fr/heart_of_gaia-launcher.exe
+• Your settings live in %APPDATA%\.heart_of_gaia, shared by every version
+
+Multiplayer
+• Joining a server that runs another version tells you both versions right away, and to update with the launcher
+
+Compatibility
+• Players and server must run exactly the same version
+• Settings saved by earlier versions are not carried over: set them again once
 
 [v1.1.0]
 Multiplayer

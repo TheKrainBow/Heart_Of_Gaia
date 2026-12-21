@@ -23,3 +23,6 @@ Thumbs.db
 
 # Archives de ressources d'origine à la racine (les fichiers extraits sont dans assets/)
 /*.zip
+
+# Written by the deploy (scripts/net/net.gd VERSION_FILE)
+/version.txt
