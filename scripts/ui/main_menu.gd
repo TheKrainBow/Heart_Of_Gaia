@@ -24,7 +24,6 @@ var _time := 0.0
 var _home: Control
 var _join: Control
 var _settings: Control
-var _address: LineEdit
 var _room: LineEdit
 var _player: LineEdit
 var _status: Label
@@ -75,15 +74,14 @@ func page() -> String:
 func submit() -> void:
 	var player_name := _player.text.strip_edges()
 	Settings.player_name = player_name if not player_name.is_empty() else "Joueur"
-	Settings.server_address = _address.text.strip_edges()
 	Settings.room_name = _room.text.strip_edges()
 	Settings.save_settings()
-	_set_status("Connexion à %s…" % Settings.server_address)
+	_set_status("Connexion au serveur…")
 	_online_button.disabled = true
 	if _creating:
-		Net.create_room(Settings.server_address, Settings.room_name, Settings.player_name)
+		Net.create_room(Settings.room_name, Settings.player_name)
 	else:
-		Net.join_room(Settings.server_address, Settings.room_name, Settings.player_name)
+		Net.join_room(Settings.room_name, Settings.player_name)
 
 
 func _sway(time: float) -> void:
@@ -198,19 +196,13 @@ func _build_online() -> Control:
 	var column := card.get_meta("column") as VBoxContainer
 	_online_title = (column.get_child(0) as Label)
 	_player = _field(column, "Ton nom", Settings.player_name, Net.MAX_NAME_LENGTH)
-	_address = _field(
-		column,
-		"Serveur (adresse IP ou nom, port %d)" % Net.DEFAULT_PORT,
-		Settings.server_address,
-		64
-	)
 	_room = _field(
 		column,
 		"Nom de la salle (%d joueurs au plus)" % Net.MAX_PLAYERS,
 		Settings.room_name,
 		Net.MAX_ROOM_LENGTH
 	)
-	for field in [_player, _address, _room]:
+	for field in [_player, _room]:
 		(field as LineEdit).text_submitted.connect(func(_text: String) -> void: submit())
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", ACCENT)

@@ -131,6 +131,8 @@ marionnette d'un autre joueur).
 - Serveur (PC ou Ubuntu, Godot 4.8 + le dépôt avec Git LFS, une fois `godot --headless --import` fait) :
   `godot --headless --path . -s res://scripts/net/server_main.gd -- --port 7777`, port UDP 7777 à ouvrir.
   Sur la box Ubuntu, le lancer par un service systemd pour qu'il redémarre seul.
+- Le jeu se connecte toujours à `gaia.maagosti.fr` (aucune adresse à saisir). Pour viser un autre serveur (test local) :
+  `godot --path . -- --server 127.0.0.1[:port]`.
 - Essai sans interface : `tests/net_client.gd` (bot qui crée / rejoint une salle, prend un héros, envoie des états).
 - Pas encore répliqués : les sons des autres joueurs, les dégâts. Le menu pause ne met pas les autres en pause
   mais le joueur qui l'ouvre est figé (le jeu est mis en pause chez lui).

@@ -28,6 +28,9 @@ signal state_received(
 )
 signal event_received(peer_id: int, kind: String, data: Variant)
 
+## The game server. Override with server_address (tests, a local server), or on the
+## command line: godot -- --server host[:port].
+const DEFAULT_SERVER := "gaia.maagosti.fr"
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 3
 const MAX_ROOMS := 20
@@ -48,6 +51,8 @@ const EVENT_KINDS: PackedStringArray = ["air_jump", "primary", "one_shot", "arro
 
 ## True on the dedicated server.
 var is_server := false
+## Where create_room() and join_room() connect to.
+var server_address := DEFAULT_SERVER
 ## Name of the room we are in ("" when not in one) and its roster, in join order:
 ## [{"id": peer id, "name": player name, "hero": hero or "" while choosing}].
 var room := ""
@@ -72,19 +77,23 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--server")
+	if at >= 0 and at + 1 < args.size():
+		server_address = args[at + 1]
 
 
 # --- Client ---------------------------------------------------------------------
 
 
-## Connects to address and creates the room (fails if the name is taken).
-func create_room(address: String, room_name: String, player_name: String) -> void:
-	_request(address, room_name, player_name, true)
+## Connects to the server and creates the room (fails if the name is taken).
+func create_room(room_name: String, player_name: String) -> void:
+	_request(room_name, player_name, true)
 
 
-## Connects to address and joins the room (fails if it does not exist or is full).
-func join_room(address: String, room_name: String, player_name: String) -> void:
-	_request(address, room_name, player_name, false)
+## Connects to the server and joins the room (fails if it does not exist or is full).
+func join_room(room_name: String, player_name: String) -> void:
+	_request(room_name, player_name, false)
 
 
 ## Leaves the room and closes the connection (no effect when not connected).
@@ -156,12 +165,12 @@ func send_event(kind: String, data: Variant = null) -> void:
 		_srv_event.rpc_id(1, kind, data)
 
 
-func _request(address: String, room_name: String, player_name: String, create: bool) -> void:
+func _request(room_name: String, player_name: String, create: bool) -> void:
 	leave()
-	address = address.strip_edges()
+	var address := server_address.strip_edges()
 	room_name = room_name.strip_edges()
-	if address.is_empty() or room_name.is_empty():
-		room_failed.emit("Entre l'adresse du serveur et le nom de la salle.")
+	if room_name.is_empty():
+		room_failed.emit("Entre le nom de la salle.")
 		return
 	var host := address
 	var port := DEFAULT_PORT

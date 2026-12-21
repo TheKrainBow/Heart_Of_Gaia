@@ -32,7 +32,6 @@ var volume_sfx := 1.0
 var volume_ambience := 1.0
 ## Online play: remembered between launches.
 var player_name := "Joueur"
-var server_address := "127.0.0.1"
 var room_name := ""
 
 var _hero_regex := RegEx.create_from_string(HERO_MESH_PATTERN)
@@ -82,7 +81,6 @@ func save_settings() -> void:
 	file.set_value("audio", "sfx", volume_sfx)
 	file.set_value("audio", "ambience", volume_ambience)
 	file.set_value("network", "player_name", player_name)
-	file.set_value("network", "server_address", server_address)
 	file.set_value("network", "room_name", room_name)
 	file.save(SAVE_PATH)
 
@@ -103,7 +101,6 @@ func load_settings() -> void:
 	volume_sfx = clampf(float(file.get_value("audio", "sfx", volume_sfx)), 0.0, 1.0)
 	volume_ambience = clampf(float(file.get_value("audio", "ambience", volume_ambience)), 0.0, 1.0)
 	player_name = str(file.get_value("network", "player_name", player_name))
-	server_address = str(file.get_value("network", "server_address", server_address))
 	room_name = str(file.get_value("network", "room_name", room_name))
 
 

@@ -1,4 +1,6 @@
 [next]
+Multiplayer
+• The game connects to the game server by itself: there is no server address to type any more
 
 [v1.0.0]
 Multiplayer
@@ -6,7 +8,7 @@ Multiplayer
 • A game needs at least 2 players: one Gardien and one Archer. The village shows which heroes are still missing
 • Choose your hero on the plaza: heroes already taken by others are dimmed under their player's name, and a list shows who chose what
 • You see the other players in the village with their name above their head, their movement, jumps, attacks and arrows
-• Rooms live on a dedicated server, so nobody needs to open a port
+• Rooms live on the game server (gaia.maagosti.fr), so nobody needs to open a port
 
 Heroes
 • Three heroes: Gardien (parry with a shield), Archer (aim and shoot arrows that stick into the scenery) and Barde (drum)
@@ -25,7 +27,7 @@ Sounds
 
 Settings
 • Graphics quality (shadows, terrain, heroes, level of detail) and volumes, kept between launches
-• Your player name, the server address and the room name are remembered
+• Your player name and the room name are remembered
 
 Compatibility
 • First version: players and server must run the same version

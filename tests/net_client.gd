@@ -15,10 +15,10 @@ func _initialize() -> void:
 	await process_frame
 	_net = root.get_node("Net")
 	var args := OS.get_cmdline_user_args()
-	var address := _arg(args, "--address", "127.0.0.1")
 	var room := _arg(args, "--room", "Test")
 	var player_name := _arg(args, "--name", "Bot")
 	_hero = _arg(args, "--hero", "")
+	_net.server_address = _arg(args, "--address", "127.0.0.1")
 	_net.room_entered.connect(func(r: String) -> void: print("ENTERED ", r))
 	_net.room_failed.connect(
 		func(m: String) -> void:
@@ -37,9 +37,9 @@ func _initialize() -> void:
 			print("EVENT from ", id, ": ", kind, " ", data)
 	)
 	if "--create" in args:
-		_net.create_room(address, room, player_name)
+		_net.create_room(room, player_name)
 	else:
-		_net.join_room(address, room, player_name)
+		_net.join_room(room, player_name)
 	_net.room_entered.connect(_after_enter)
 	_net.hero_claimed.connect(_on_claimed)
 
