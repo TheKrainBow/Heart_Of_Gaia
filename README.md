@@ -125,7 +125,7 @@ envoie son état (20 fois par seconde) et ses actions (double saut, coup, flèch
 Le serveur ne simule rien. Code : `scripts/net/` (`net.gd` est l'autoload `Net`, `remote_player.gd` la
 marionnette d'un autre joueur).
 
-- Créer une salle (le nom doit être libre) ; Rejoindre une salle = cliquer une salle dans la liste des salles ouvertes
+- Créer une salle (le nom doit être libre) ; Rejoindre une salle = cliquer une salle dans la liste des salles ouvertes (
   la liste se rafraîchit seule). Le choix du héros montre qui a pris quoi : un héros ne peut être pris que par un joueur, les héros
   pris restent grisés avec le nom de leur joueur. Choisir son héros mène au village, où l'on attend les autres : il faut au moins 2 joueurs, un Gardien et un Archer (un bandeau liste les héros manquants).
 - Serveur (PC ou Ubuntu, Godot 4.8 + le dépôt avec Git LFS, une fois `godot --headless --import` fait) :
