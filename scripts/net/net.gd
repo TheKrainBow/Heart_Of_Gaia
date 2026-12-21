@@ -41,8 +41,11 @@ const MAX_ROOM_LENGTH := 24
 const CONNECT_TIMEOUT := 8.0
 ## The game's version, written next to the executable by the launcher's publishing
 ## (version.txt; for a server run from the sources, at the project root). Only the
-## exact same version can join: the RPCs of another one do not line up.
+## exact same version can join: the RPCs of another one do not line up. The exception
+## is a build run from the sources (DEV_VERSION): it joins any server, so it can be
+## tested against the live one (if the RPCs differ, its requests go unanswered).
 const VERSION_FILE := "version.txt"
+const DEV_VERSION := "dev"
 ## Seconds between two state packets sent by a player.
 const SEND_INTERVAL := 0.05
 ## Bits of the state flags.
@@ -281,7 +284,7 @@ func _on_auth(id: int, data: PackedByteArray) -> void:
 	var scene := multiplayer as SceneMultiplayer
 	var text := data.get_string_from_utf8()
 	if is_server:
-		if text == game_version:
+		if text == game_version or text == DEV_VERSION:
 			scene.send_auth(id, "ok".to_utf8_buffer())
 			scene.complete_auth(id)
 		else:
@@ -309,9 +312,9 @@ static func _read_version() -> String:
 	if OS.has_feature("template"):
 		path = OS.get_executable_path().get_base_dir().path_join(VERSION_FILE)
 	if not FileAccess.file_exists(path):
-		return "dev"
+		return DEV_VERSION
 	var text := FileAccess.get_file_as_string(path).strip_edges()
-	return text if not text.is_empty() else "dev"
+	return text if not text.is_empty() else DEV_VERSION
 
 
 func _on_connection_failed() -> void:

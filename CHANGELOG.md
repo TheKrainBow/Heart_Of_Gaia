@@ -1,4 +1,9 @@
 [next]
+Multiplayer
+• A build run from the sources (the editor) can join a server of any version, to test against the live server
+
+Compatibility
+• The server must run this version to accept such builds
 
 [v1.2.1]
 Multiplayer
