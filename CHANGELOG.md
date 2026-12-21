@@ -1,4 +1,9 @@
 [next]
+Multiplayer
+• Two players of the same room can no longer have the same name (upper and lower case do not count): joining with a taken name is refused
+
+Compatibility
+• The server must run this version for the name check to apply
 
 [v1.2.0]
 Launcher

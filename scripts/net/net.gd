@@ -427,7 +427,7 @@ func _srv_enter(create: bool, room_name: String, player_name: String) -> void:
 	if player_name.is_empty():
 		player_name = "Joueur"
 	var key := room_name.to_lower()
-	var problem := _enter_problem(create, key)
+	var problem := _enter_problem(create, key, player_name)
 	if not problem.is_empty():
 		_cli_enter_result.rpc_id(id, false, problem, "")
 		return
@@ -443,18 +443,26 @@ func _srv_enter(create: bool, room_name: String, player_name: String) -> void:
 	_broadcast_roster(key)
 
 
-## Why the room key cannot be created / joined ("" if it can).
-func _enter_problem(create: bool, key: String) -> String:
+## Why the player cannot create / join the room key ("" if they can).
+func _enter_problem(create: bool, key: String, player_name: String) -> String:
 	if key.is_empty():
 		return "Nom de salle vide."
 	if create:
 		if _rooms.has(key):
 			return "Une salle porte déjà ce nom."
 		return "Le serveur est plein." if _rooms.size() >= MAX_ROOMS else ""
+	return _join_problem(key, player_name)
+
+
+## Why the player cannot join the existing room key ("" if they can).
+func _join_problem(key: String, player_name: String) -> String:
 	if not _rooms.has(key):
 		return "Aucune salle ne porte ce nom."
 	if (_rooms[key]["players"] as Array).size() >= MAX_PLAYERS:
 		return "La salle est pleine (%d joueurs)." % MAX_PLAYERS
+	for id: int in _rooms[key]["players"]:
+		if str(_players[id]["name"]).to_lower() == player_name.to_lower():
+			return "Un joueur de la salle porte déjà ce nom : choisis-en un autre."
 	return ""
 
 
