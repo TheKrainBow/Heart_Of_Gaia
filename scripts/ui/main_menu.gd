@@ -1,6 +1,6 @@
 extends Node3D
 ## Main menu: the village camp seen from a slowly swaying camera, in daylight, with
-## the choices Host a game, Join a game, Settings and Quit. Hosting creates a
+## the choices Create a room, Join a room, Settings and Quit. Creating makes a
 ## room on the game server, joining enters an existing one (by its name); either one
 ## leads to the hero choice (hero_select.tscn). See Net.
 ## The set is menu_backdrop.gd; the interface is built here.
@@ -175,10 +175,10 @@ func _build_home() -> Control:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(spacer)
 
-	_host_button = _button("Héberger une partie")
+	_host_button = _button("Créer une salle")
 	_host_button.pressed.connect(_open_online.bind(true))
 	column.add_child(_host_button)
-	var join_button := _button("Rejoindre une partie")
+	var join_button := _button("Rejoindre une salle")
 	join_button.pressed.connect(_open_online.bind(false))
 	column.add_child(join_button)
 	var settings_button := _button("Paramètres")
@@ -233,7 +233,7 @@ func _build_online() -> Control:
 ## Opens the online page to create a room (true) or to join one (false).
 func _open_online(creating: bool) -> void:
 	_creating = creating
-	_online_title.text = "Héberger une partie" if creating else "Rejoindre une partie"
+	_online_title.text = "Créer une salle" if creating else "Rejoindre une salle"
 	_online_button.text = "Créer la salle" if creating else "Rejoindre"
 	_online_button.disabled = false
 	_show(_join)

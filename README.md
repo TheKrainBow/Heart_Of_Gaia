@@ -11,13 +11,13 @@ Gardien, Archer, Barde. Moteur : Godot 4.8 stable (GDScript).
 
 ## Prototype jouable
 
-Lancer le jeu (`F5` dans l'éditeur) : menu principal (Héberger / Rejoindre une partie, Paramètres, Quitter) sur le décor du village en plein jour, puis le choix du héros, puis le village (plaza, maisons, estrade des tambours, palissade ; forêt dense infranchissable autour).
+Lancer le jeu (`F5` dans l'éditeur) : menu principal (Créer / Rejoindre une salle, Paramètres, Quitter) sur le décor du village en plein jour, puis le choix du héros, puis le village (plaza, maisons, estrade des tambours, palissade ; forêt dense infranchissable autour).
 La forêt de ronces reste jouable via `scenes/world/forest.tscn` (clairière de
 départ avec cercle de pierres, sentier pavé vers l'Arbre-gardien au nord, rochers à escalader à
 l'est, bosquet mort à l'ouest ; murs invisibles à 78 m du centre).
 
 Menu principal (`scenes/ui/main_menu.tscn`) : caméra qui oscille lentement au-dessus de la plaza, la forêt
-visible par-dessus la palissade. Héberger crée une salle (nom au choix) sur le serveur de jeu, Rejoindre
+visible par-dessus la palissade. Créer une salle en crée une (nom au choix) sur le serveur de jeu, Rejoindre
 entre dans une salle existante par son nom.
 Choix du héros (`scenes/ui/hero_select.tscn`) : les trois héros se tiennent sur la plaza, bien éclairés.
 Survoler un héros (souris, ou flèches gauche / droite) ajoute un faisceau de lumière par le dessus, des
@@ -125,7 +125,7 @@ envoie son état (20 fois par seconde) et ses actions (double saut, coup, flèch
 Le serveur ne simule rien. Code : `scripts/net/` (`net.gd` est l'autoload `Net`, `remote_player.gd` la
 marionnette d'un autre joueur).
 
-- Héberger = créer une salle (le nom doit être libre) ; Rejoindre = entrer dans une salle existante (nom sans
+- Créer une salle (le nom doit être libre)  ; Rejoindre une salle = entrer dans une salle existante (nom sans
   casse). Le choix du héros montre qui a pris quoi : un héros ne peut être pris que par un joueur, les héros
   pris restent grisés avec le nom de leur joueur. Choisir son héros mène au village, où l'on attend les autres : il faut au moins 2 joueurs, un Gardien et un Archer (un bandeau liste les héros manquants).
 - Serveur (PC ou Ubuntu, Godot 4.8 + le dépôt avec Git LFS, une fois `godot --headless --import` fait) :
