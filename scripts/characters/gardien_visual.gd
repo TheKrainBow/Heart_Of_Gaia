@@ -8,6 +8,9 @@ extends "res://scripts/characters/hero_visual.gd"
 ## Emitted when the shield is planted and starts to protect.
 signal guard_raised
 
+## Emitted when a parry starts (the click), before the shield is planted.
+signal parry_started
+
 ## Timings of the Parry animation, in seconds (used by the animation builder too).
 const PARRY_LENGTH := 0.7
 ## The shield covers the hero between these two times.
@@ -43,6 +46,7 @@ func primary_action() -> void:
 		return
 	_parry_time = 0.0
 	_play_gesture("Parry")
+	parry_started.emit()
 
 
 ## True while the shield actually protects (for the future damage code).

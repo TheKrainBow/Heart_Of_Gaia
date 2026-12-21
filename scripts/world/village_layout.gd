@@ -45,6 +45,9 @@ const PALISADE_RADIUS := 40.0
 ## Widths of the palisade pieces (m).
 const PALISADE_STEP := 3.1
 const GATE_HALF_WIDTH := 2.25
+## Radius (m) of the invisible wall that ends the forest beyond the gate, and its pieces.
+const FOREST_LIMIT := 98.0
+const FOREST_SEGMENTS := 40
 ## The fence is taller than the kit piece (stretched upward) and the invisible wall
 ## above it is 20 m high: nobody gets over, with or without the air jump.
 const FENCE_HEIGHT_SCALE := 1.6
@@ -344,6 +347,7 @@ func _build() -> void:
 		_place_building(building)
 	_add_plaza_pois()
 	_build_palisade()
+	_build_forest_bounds()
 	var grass := get_parent().get_node_or_null("GrassField")
 	if grass != null and grass.has_method("set_holes"):
 		grass.set_holes(_hole_boxes, _hole_depths)
@@ -596,6 +600,18 @@ func _add_effect(instance: Node3D, id: String) -> void:
 		instance.add_child(effect)
 
 
+## The invisible wall around the forest, far beyond the gate: the playable forest ends here.
+func _build_forest_bounds() -> void:
+	var body := StaticBody3D.new()
+	body.name = "ForestBounds"
+	add_child(body)
+	var width := TAU * FOREST_LIMIT / FOREST_SEGMENTS + 0.6
+	for i in FOREST_SEGMENTS:
+		var angle := TAU * (i + 0.5) / FOREST_SEGMENTS
+		var at := Vector3(sin(angle), 0.0, -cos(angle)) * FOREST_LIMIT
+		_add_wall(body, at, _yaw_toward(at, Vector3.ZERO), width)
+
+
 ## The palisade closes the whole circle except the gate, at the north (-Z). Each
 ## piece has an invisible wall along it, so the fence cannot be jumped over.
 func _build_palisade() -> void:
@@ -607,8 +623,7 @@ func _build_palisade() -> void:
 		gate.name = "Gate"
 		gate.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -PALISADE_RADIUS))
 		add_child(gate)
-	# The gate is closed by a wall too: the runs start from its sign, not through it.
-	_add_wall(body, Vector3(0.0, 0.0, -PALISADE_RADIUS), 0.0, GATE_HALF_WIDTH * 2.0 + 0.3)
+	# The gate stays open: the trail leads through it into the forest.
 	var gate_angle := (GATE_HALF_WIDTH + 0.15) / PALISADE_RADIUS
 	var step := 2.0 * asin(PALISADE_STEP * 0.5 / PALISADE_RADIUS)
 	var free := TAU - 2.0 * gate_angle

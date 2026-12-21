@@ -1,5 +1,15 @@
 [next]
 
+[v1.3.0]
+World
+• The gate of the village is open: a trail leads through the forest beyond it, to a clearing at its end
+
+Enemies
+• A knight warns with a red pulse of its glow on one drum, and strikes on the next
+• The Gardien blocks perfectly by parrying as the sword falls: "Parfait!" and a flash of light, and the knight reels; "Trop tôt!" or "Trop tard!" otherwise
+• Possessed skeleton knights guard the forest: they taunt a hero who comes close, run to it and swing their sword (no damage yet); their aura pulses purple with the drums
+
+
 [v1.2.2]
 Multiplayer
 • A build run from the sources (the editor) can join a server of any version, to test against the live server

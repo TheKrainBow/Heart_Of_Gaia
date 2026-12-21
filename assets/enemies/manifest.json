@@ -1,0 +1,33 @@
+{
+ "kit": "Ennemis ronces",
+ "materials": [
+  "Ecorce_ronces",
+  "Tissu",
+  "Feuillage",
+  "Lueur_Yeux",
+  "Lueur_Coeur",
+  "Lueur_Lame"
+ ],
+ "enemies": [
+  {
+   "id": "chevalier_squelette",
+   "label": "Chevalier squelette (épée rouillée, cape lacérée)",
+   "file": "Ennemi_Chevalier_Squelette.glb",
+   "triangles": [
+    21584,
+    10160,
+    5552
+   ],
+   "height_m": 2.58,
+   "clips": [
+    "Idle",
+    "Walk",
+    "Attack",
+    "Attack_Fast",
+    "Hit",
+    "Taunt",
+    "Death"
+   ]
+  }
+ ]
+}

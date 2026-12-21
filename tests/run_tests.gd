@@ -328,6 +328,21 @@ func _check_village() -> void:
 			),
 			"something blocks the way out of the village (direction %.1f)" % angle
 		)
+	var gate_query := PhysicsRayQueryParameters3D.create(
+		Vector3(0.0, 1.0, -30.0), Vector3(0.0, 1.0, -60.0)
+	)
+	_check(space.intersect_ray(gate_query).is_empty(), "the gate is open: nothing blocks the trail")
+	var guards := level.get_node("ForestEnemies").get_children()
+	_check(guards.size() >= 4, "knights guard the forest beyond the gate (%d)" % guards.size())
+	for guard in guards:
+		_check(
+			(
+				(guard as Node3D).position.z < -45.0
+				and guard.find_child("AnimationPlayer", true, false) != null
+			),
+			"%s stands in the forest, with its animations" % guard.name
+		)
+	await _check_knight_rhythm(level)
 	var fence := landmarks.find_children("Palisade_*", "Node3D", false, false).size()
 	_check(fence > 50, "a palisade closes the whole circle (%d pieces)" % fence)
 	var wall_top := 0.0
@@ -883,3 +898,45 @@ func _check_net() -> void:
 	_check(net.missing_heroes().is_empty(), "net: Gardien and Archer make a game")
 	net.leave()
 	_check(not net.in_room(), "net: leaving closes the room")
+
+
+## The knight's attack pattern: red pulse, strike on the next drum, verdict on a parry.
+func _check_knight_rhythm(level: Node) -> void:
+	var knight_script := load("res://scripts/enemies/knight.gd")
+	_check(
+		knight_script.verdict(-0.4) == &"early",
+		"a parry planted 0.4 s before the strike is too early"
+	)
+	_check(
+		knight_script.verdict(-0.05) == &"perfect",
+		"a parry planted just before the strike is perfect"
+	)
+	_check(knight_script.verdict(0.0) == &"perfect", "a parry planted on the strike is perfect")
+	_check(
+		knight_script.verdict(0.2) == &"late", "a parry planted 0.2 s after the strike is too late"
+	)
+	var knight: Node = level.get_node("ForestEnemies").get_child(0)
+	knight.set("_state", &"chase")
+	knight._begin_windup()
+	var beat: float = root.get_node("Conductor").beat_duration()
+	_check(
+		is_equal_approx(knight.strike_time() - knight.get("_warn_time"), beat),
+		"the strike falls one drum after the red pulse"
+	)
+	_check(knight.get("_warn_time") >= knight.now(), "the red pulse waits for the next drum")
+	_check(knight._red_pulse(0.05) > 0.99, "the red pulse is full right after its drum")
+	_check(knight._red_pulse(-0.1) == 0.0, "no red pulse before its drum")
+	# A parry planted right on the strike is perfect; the popup says so.
+	knight.set("_clock", knight.strike_time() - 0.07)
+	knight.set("_state", &"attack")
+	knight.judge_parry()
+	var shown := root.find_child("JudgementPopup", true, false)
+	_check(shown != null and shown.text() == "Parfait!", "a well-timed parry shows Parfait!")
+	knight.set("_judged", false)
+	knight.set("_clock", knight.strike_time() - 0.6)
+	knight.judge_parry()
+	_check(shown.text() == "Trop tôt!", "a parry far before the strike shows Trop tôt!")
+	knight.set("_judged", false)
+	knight.set("_clock", knight.strike_time() + 0.2)
+	knight.judge_parry()
+	_check(shown.text() == "Trop tard!", "a parry after the strike shows Trop tard!")

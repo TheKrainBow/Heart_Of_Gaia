@@ -183,6 +183,11 @@ func _load_hero() -> void:
 		_hero.connect("guard_raised", func() -> void: Audio.play(&"block"))
 
 
+## The hero node (Gardien, Archer or Barde) the player plays.
+func hero() -> Node3D:
+	return _hero
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var motion := event as InputEventMouseMotion
