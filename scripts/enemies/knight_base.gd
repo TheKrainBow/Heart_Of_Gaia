@@ -233,19 +233,20 @@ func _kind() -> Dictionary:
 
 
 ## Verdict on a parry whose shield is planted `planted` seconds after the strike (negative:
-## before it): &"early", &"late" or &"perfect".
-static func verdict(planted: float) -> StringName:
-	if planted < -PERFECT_EARLY:
+## before it): &"early", &"late" or &"perfect". `forgive` (s) widens the perfect window on both
+## sides: the kindness owed to a player whose connection is slow.
+static func verdict(planted: float, forgive: float = 0.0) -> StringName:
+	if planted < -PERFECT_EARLY - forgive:
 		return &"early"
-	if planted > PERFECT_LATE:
+	if planted > PERFECT_LATE + forgive:
 		return &"late"
 	return &"perfect"
 
 
 ## A parry of the hero started at `at` (the drum clock; now when omitted): judges it against
 ## the strike of the series it is closest to (every strike has its own parry). A perfect one
-## blocks that strike.
-func judge_parry(at: float = INF) -> void:
+## blocks that strike. `forgive` (s) is the kindness for a slow connection (see _forgive()).
+func judge_parry(at: float = INF, forgive: float = -1.0) -> void:
 	if _state not in [&"windup", &"attack"] or _hits.is_empty():
 		return
 	var time := _clock if at == INF else at
@@ -261,7 +262,7 @@ func judge_parry(at: float = INF) -> void:
 		if theirs[0] >= 0 and theirs[1] < found[1]:
 			return
 	_judged_hits[target] = true
-	var seen := verdict(time + 0.07 - _hits[target])
+	var seen := verdict(time + 0.07 - _hits[target], _forgive() if forgive < 0.0 else forgive)
 	if seen == &"perfect":
 		_blocked_hits[target] = true
 	if role != Role.SERVER:
@@ -273,6 +274,11 @@ func judge_parry(at: float = INF) -> void:
 				popup.show_text("Trop tard!", MISS_COLOR)
 			_:
 				popup.show_text("Parfait!", PERFECT_COLOR)
+
+
+## How much (s) a parry or a shot is forgiven for the connection of the player: none here.
+func _forgive() -> float:
+	return 0.0
 
 
 ## The strike of the series this knight would judge a parry started at `time` against:

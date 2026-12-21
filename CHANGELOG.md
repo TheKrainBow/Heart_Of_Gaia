@@ -1,4 +1,13 @@
 [next]
+Fixes
+• Online, knights no longer stop after their taunt: they run at you and attack again
+
+Multiplayer
+• Online, the knights bump into the trees, rocks and palisade like in a local game
+• A player with a slow connection is forgiven: a parry or an arrow a little early or late (up to half their ping, at most 0.1 s) still counts as perfect, and a strike waits for the parry that is on its way
+
+Compatibility
+• Players and server must both update (the ping is sent to the server)
 
 
 [v1.4.0]

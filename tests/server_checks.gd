@@ -33,6 +33,8 @@ func check_all() -> void:
 	arena.position = Vector3(1000.0, 0.0, 0.0)
 	root.add_child(arena)
 	await _wait(0.1)
+	var solids := arena.find_children("*", "CollisionObject3D", true, false).size()
+	_check(solids > 100, "server: the trees and the palisade are solid (%d)" % solids)
 	var knights: Array = arena.knights()
 	_check(knights.size() == 7, "server: the arena has its knights (%d)" % knights.size())
 	_check(knights[0].role == KNIGHT.Role.SERVER, "server: the knights are the server's")
@@ -44,6 +46,8 @@ func check_all() -> void:
 	await _wait(1.5)
 	var first: Node = knights[0]
 	_check(first.state() != &"guard", "server: a knight wakes up near a hero (%s)" % first.state())
+	await _wait(1.5)
+	_check(first.state() != &"taunt", "server: the taunt ends by itself (%s)" % first.state())
 	var snapshot: Array = arena.snapshot()
 	var data: Array = snapshot[0]
 	_check(snapshot.size() == 7 and data.size() == 6, "server: a snapshot per knight")
@@ -71,10 +75,11 @@ func check_all() -> void:
 	var now: float = net.server_time()
 	first._stun(now)
 	var aim_from: Vector3 = Vector3(
-		first.global_position.x - 1000.0, 1.5, first.global_position.z + 8.0
+		first.global_position.x - 1000.0, 9.0, first.global_position.z + 0.5
 	)
 	var aim_to: Vector3 = first.global_position - arena.global_position + Vector3(0.0, 1.2, 0.0)
 	arena.shot(8, now + 0.02, aim_from, (aim_to - aim_from).normalized())
+	_check(first.global_position.y > -1.0, "server: the knights stand on the ground")
 	_check(first.hp == 3, "server: the shot is not settled at once")
 	await _wait(0.5)
 	_check(first.hp == 2, "server: a shot during the stun costs a life point (%d)" % first.hp)
@@ -85,6 +90,7 @@ func check_all() -> void:
 	root.remove_child(arena)
 	arena.free()
 	check_puppet()
+	check_kindness()
 
 
 ## A client shows what the snapshots say.
@@ -105,3 +111,10 @@ func check_puppet() -> void:
 	var guard := SERVER_HERO.new()
 	_check(guard.hero() == guard, "server hero: is its own shield")
 	guard.free()
+
+
+## A slow connection is forgiven: a parry a little late or early is still perfect.
+func check_kindness() -> void:
+	_check(KNIGHT.verdict(0.1) == &"late", "kindness: 0.1 s late is late for a fast player")
+	_check(KNIGHT.verdict(0.1, 0.08) == &"perfect", "kindness: forgiven to a slow one")
+	_check(KNIGHT.verdict(-0.4, 0.08) == &"early", "kindness: but not by much")

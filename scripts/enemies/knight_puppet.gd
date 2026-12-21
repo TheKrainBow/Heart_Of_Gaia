@@ -96,6 +96,11 @@ func _enter(state: StringName) -> void:
 			_busy = false
 
 
+## The player sees the same kindness as the server gives: half its ping, up to a limit.
+func _forgive() -> float:
+	return minf(Net.lag_of(), Net.MAX_FORGIVENESS)
+
+
 func _die() -> void:
 	_busy = true
 	_state = &"dead"

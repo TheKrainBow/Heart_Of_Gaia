@@ -11,6 +11,9 @@ var hero_name := ""
 var arena: Node3D
 ## When the last parry of the player started (server time).
 var parry_time := -10.0
+## One way trip (s) of the player's packets, and the kindness it earns (Net.MAX_FORGIVENESS).
+var lag := 0.0
+var forgive := 0.0
 
 
 ## The knights ask the visual of the hero for its shield: here, the hero itself.

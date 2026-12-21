@@ -69,6 +69,10 @@ const PING_FIRST := 0.2
 const PING_EVERY := 4.0
 const PING_BURST := 8
 const RTT_DRIFT := 0.002
+## Kindness for a slow connection: a parry or a shot is forgiven half the ping, up to this (s);
+## the packets of the player are awaited up to MAX_LAG (s).
+const MAX_FORGIVENESS := 0.1
+const MAX_LAG := 0.3
 ## The server drops a parry or a shot said to be older than this (s) or from the future.
 const MAX_ACTION_AGE := 0.6
 ## Distance (m) between the arenas of two rooms.
@@ -95,6 +99,7 @@ var _last_send := 0.0
 var _clock_offset := 0.0
 var _best_rtt := INF
 var _pings := 0
+var _rtt := 0.0
 var _ping_wait := 0.0
 
 # Server: room key -> {"name": String, "players": Array[int]}, and peer id ->
@@ -130,7 +135,15 @@ func _process(delta: float) -> void:
 	if _ping_wait <= 0.0:
 		_ping_wait = PING_FIRST if _pings < PING_BURST else PING_EVERY
 		_pings += 1
-		_srv_ping.rpc_id(1, Time.get_ticks_msec() / 1000.0)
+		_srv_ping.rpc_id(1, Time.get_ticks_msec() / 1000.0, _rtt)
+
+
+## One way trip (s) of the packets of the player id (half the ping, as they last told it; 0 for
+## us on a client), 0 when unknown.
+func lag_of(id: int = 0) -> float:
+	if id == 0:
+		return minf(_rtt / 2.0, MAX_LAG) if in_room() else 0.0
+	return minf(float(_players[id].get("rtt", 0.0)) / 2.0, MAX_LAG) if _players.has(id) else 0.0
 
 
 ## The time of the server (s): the same for every player of the room, to within a few
@@ -161,6 +174,7 @@ func leave() -> void:
 	roster = []
 	_clock_offset = 0.0
 	_best_rtt = INF
+	_rtt = 0.0
 	_pings = 0
 	_ping_wait = 0.0
 	if multiplayer.multiplayer_peer != null:
@@ -440,6 +454,7 @@ func _cli_hit(from: Vector3) -> void:
 func _cli_pong(client_time: float, server_time_now: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var rtt := now - client_time
+	_rtt = rtt
 	# The sample with the shortest round trip is the most exact; the bar rises a little at each
 	# pong so that the clock follows a drift.
 	_best_rtt += RTT_DRIFT
@@ -604,8 +619,11 @@ func _srv_event(kind: String, data: Variant) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable")
-func _srv_ping(client_time: float) -> void:
+func _srv_ping(client_time: float, rtt: float) -> void:
 	if is_server:
+		var id := multiplayer.get_remote_sender_id()
+		if _players.has(id):
+			_players[id]["rtt"] = clampf(rtt, 0.0, 2.0 * MAX_LAG)
 		_cli_pong.rpc_id(multiplayer.get_remote_sender_id(), client_time, server_time())
 
 

@@ -23,6 +23,8 @@ const CHASE_SPEED := 5.0
 ## Ground speed (m/s) the Walk clip looks right at; the clip is scaled to the speed.
 const WALK_CLIP_SPEED := 1.4
 const ATTACK_RANGE := 4.0
+## Length (s) of the Taunt clip: the server has no animation to tell it is over.
+const TAUNT_TIME := 1.6
 const TURN_SPEED := 7.0
 const GRAVITY := 25.0
 
@@ -43,13 +45,14 @@ const STRIKE_REACH := 5.0
 const SERVER_LEAD := 0.25
 
 ## How long (s) after its time a strike is settled: on the server, a parry started just
-## before it arrives just after it.
+## before it arrives just after it (plus the lag of the hero, see _grace()).
 var hit_grace := 0.0
 ## How far ahead (s) a series is announced: on the server, the clients must get it in time.
 var _lead := 0.0
 var _post := Vector3.ZERO
 var _next_warn := 0.0
 var _stun_until := -10.0
+var _taunt_until := 0.0
 var _stun_start := -10.0
 var _stun_hurt := false
 
@@ -78,6 +81,7 @@ func _physics_process(delta: float) -> void:
 		&"guard":
 			if hero_distance < AGGRO_RANGE:
 				_state = &"taunt"
+				_taunt_until = _clock + TAUNT_TIME
 				_busy = true
 				_play(&"Taunt", 1.0, true)
 		&"taunt":
@@ -127,10 +131,13 @@ func _begin_windup() -> void:
 
 
 func _update_attack() -> void:
+	if _state == &"taunt" and _clock >= _taunt_until:
+		_busy = false
+		_state = &"chase"
 	if _state == &"stun" and _clock >= _stun_until:
 		_busy = false
 		_state = &"chase"
-	if _state == &"attack" and _struck and _clock >= end_time() + hit_grace + _attack_tail():
+	if _state == &"attack" and _struck and _clock >= end_time() + _grace() + _attack_tail():
 		# The attack ends on the clock, not on the end of an animation (a clip cut short by
 		# the next one of a series never ends).
 		_busy = false
@@ -138,7 +145,7 @@ func _update_attack() -> void:
 	if _state not in [&"windup", &"attack"] or _hits.is_empty():
 		return
 	# Safety: an attack that lasts far longer than its pattern is dropped.
-	if _clock > end_time() + hit_grace + 2.0:
+	if _clock > end_time() + _grace() + 2.0:
 		_busy = false
 		_struck = true
 		_state = &"chase"
@@ -150,7 +157,7 @@ func _update_attack() -> void:
 		_state = &"attack"
 		_clip_index += 1
 		_play_swing()
-	if _hit_index < _clip_index and _clock >= _hits[_hit_index] + hit_grace:
+	if _hit_index < _clip_index and _clock >= _hits[_hit_index] + _grace():
 		var hit_time: float = _hits[_hit_index]
 		_blocked = _blocked_hits[_hit_index]
 		_hit_index += 1
@@ -165,6 +172,13 @@ func _update_attack() -> void:
 			_next_warn = _hits.back() + REST_BEATS * Conductor.beat_duration()
 			if all_parried:
 				_stun(hit_time)
+
+
+## Seconds a strike waits for a parry that is on its way: the lag of the hero it strikes.
+func _grace() -> float:
+	var hero := _nearest_hero()
+	var lag: float = hero.lag if hero != null and "lag" in hero else 0.0
+	return hit_grace + lag
 
 
 ## The sword has fallen (at `hit_time`, on the drum clock): a hero in reach whose shield is
@@ -192,7 +206,7 @@ func _land_strike(hit_time: float = INF) -> void:
 ## now when omitted), from `origin` along `direction`: it is for the knight the shot is aimed
 ## at, the one closest to that line (none when nobody is within AIM_RADIUS of it). Nothing
 ## else matters, not where the arrow lands.
-func shot_at(origin: Vector3, direction: Vector3, at: float = INF) -> void:
+func shot_at(origin: Vector3, direction: Vector3, at: float = INF, forgive: float = 0.0) -> void:
 	var mine := aim_error(origin, direction)
 	if mine == INF:
 		return
@@ -205,15 +219,15 @@ func shot_at(origin: Vector3, direction: Vector3, at: float = INF) -> void:
 			or (is_equal_approx(theirs, mine) and other.get_instance_id() < get_instance_id())
 		):
 			return
-	shot_fired(at)
+	shot_fired(at, forgive)
 
 
 ## The shot reached this knight: if it is stunned, it loses a life point; one per stun.
-func shot_fired(at: float = INF) -> void:
+func shot_fired(at: float = INF, forgive: float = 0.0) -> void:
 	var time := _clock if at == INF else at
 	if _state == &"dead" or _stun_hurt:
 		return
-	if time < _stun_start or time > _stun_until + SHOT_GRACE:
+	if time < _stun_start - forgive or time > _stun_until + SHOT_GRACE + forgive:
 		return
 	_stun_hurt = true
 	set_hp(hp - 1)
