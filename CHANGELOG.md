@@ -1,5 +1,14 @@
 [next]
 
+[v1.3.2]
+Enemies
+• Gold and blue knights join the purple ones, with their own patterns: purple strikes once, blue twice, gold three times
+• Four knights stay in fight mode close to you and take turns to strike, the others circle around
+• A series of strikes parried perfectly rings with its own sound on the last one, and the knight is stunned for a moment
+• A strike you do not block hits the hero: Hit reaction, a push back and a red flash (no health yet)
+• The knights' drum no longer saturates: only the two closest knights drum on a beat
+
+
 [v1.3.1]
 Enemies
 • The drum now comes from the knights (3D, on every beat): the nearer, the louder, so you hear them coming

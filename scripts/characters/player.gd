@@ -17,6 +17,10 @@ const SpeedLines := preload("res://scripts/vfx/speed_lines.gd")
 const Arrow := preload("res://scripts/combat/arrow.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const NpcInteraction := preload("res://scripts/ui/npc_interaction.gd")
+
+## Push (m/s) the hero takes from a strike, and how long (s) the red flash lasts.
+const HIT_PUSH := 5.0
+const HIT_FLASH_TIME := 0.5
 const DebugOverlay := preload("res://scripts/ui/debug_overlay.gd")
 const RemotePlayers := preload("res://scripts/net/remote_players.gd")
 
@@ -181,6 +185,29 @@ func _load_hero() -> void:
 		_hero.connect("drum_hit", func() -> void: Audio.play(&"drum_hit"))
 	if _hero.has_signal("guard_raised"):
 		_hero.connect("guard_raised", func() -> void: Audio.play(&"block"))
+
+
+## An enemy strikes the hero (no health yet): the Hit reaction, a push away from the
+## attacker and a red flash of the screen.
+func take_hit(from: Vector3) -> void:
+	_hit_requested = true
+	var away := global_position - from
+	away.y = 0.0
+	if away.length() > 0.01:
+		velocity.x += away.normalized().x * HIT_PUSH
+		velocity.z += away.normalized().z * HIT_PUSH
+	Audio.play(&"land", -2.0)
+	var flash := ColorRect.new()
+	flash.color = Color(0.8, 0.05, 0.05, 0.45)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.layer = 44
+	layer.add_child(flash)
+	add_child(layer)
+	var tween := create_tween()
+	tween.tween_property(flash, "color:a", 0.0, HIT_FLASH_TIME)
+	tween.tween_callback(layer.queue_free)
 
 
 ## The hero node (Gardien, Archer or Barde) the player plays.

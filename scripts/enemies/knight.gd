@@ -6,12 +6,20 @@ extends CharacterBody3D
 ## right when the sword falls blocks perfectly ("Parfait!"); too early or too late says
 ## so ("Trop tôt!", "Trop tard!"). It deals no damage yet (no health exists for the
 ## heroes). Local to each client: the server does not relay the enemies.
+## Three kinds, told by the colour of the soul (eyes, heart, light) and by the pattern of
+## the strikes after the red pulse, one character per sixteenth of a beat (a = strike):
+## purple "a___", blue "a_a_", gold "a_aa". A perfect block of the first strike cancels the
+## rest of the series; otherwise each strike hits unless the shield happens to be up.
 
 const JudgementPopup := preload("res://scripts/ui/judgement_popup.gd")
 const SoundBank := preload("res://scripts/audio/sound_bank.gd")
 
 const MODEL_PATH := "res://assets/enemies/Ennemi_Chevalier_Squelette.glb"
-const AURA_COLOR := Color(0.69, 0.31, 1.0)
+const KINDS := {
+	&"purple": {"pattern": "a___", "tint": Color(1.0, 1.0, 1.0), "light": Color(0.69, 0.31, 1.0)},
+	&"blue": {"pattern": "a_a_", "tint": Color(0.29, 1.6, 1.0), "light": Color(0.25, 0.55, 1.0)},
+	&"gold": {"pattern": "a_aa", "tint": Color(1.45, 2.3, 0.15), "light": Color(1.0, 0.75, 0.2)},
+}
 const RED_COLOR := Color(1.0, 0.1, 0.05)
 const AURA_HEIGHT := 1.35
 const AURA_RANGE := 4.0
@@ -37,7 +45,9 @@ const GLOW_PARTS := {"Lueur_Yeux": "eyes", "Lueur_Coeur": "heart", "Lueur_Lame":
 
 ## The knight is what drums: a 3D drum on every beat, heard from afar (the drum of the
 ## Conductor is silent, it only keeps the time).
-const DRUM_DB := -2.0
+const DRUM_DB := -5.0
+## At most this many knights drum on a beat (the closest ones).
+const MAX_DRUMS := 2
 const DRUM_UNIT_SIZE := 7.0
 const DRUM_MAX_DISTANCE := 45.0
 
@@ -57,8 +67,22 @@ const TURN_SPEED := 7.0
 const GRAVITY := 25.0
 const BLEND := 0.2
 
+## Surrounding: the MAX_FIGHTERS closest knights stay in fight mode, close to the hero
+## (FIGHT_RADIUS), and take turns to strike it; the others circle around it at CIRCLE_RADIUS.
+const MAX_FIGHTERS := 4
+const FIGHT_RADIUS := 1.9
+const CIRCLE_RADIUS := 6.0
+const ORBIT_SPEED := 1.7
+## Knights closer than this (m) to each other push one another apart.
+const SEPARATION := 1.7
+
 ## The sword falls this long (s) after the start of the Attack clip.
 const ATTACK_HIT_AT := 0.55
+## Series of strikes use the short clip, played faster: the sword falls this long (s) after
+## its start.
+const FAST_CLIP := &"Attack_Fast"
+const FAST_SPEED := 1.5
+const FAST_HIT_AT := 0.3 / FAST_SPEED
 ## Beats between a strike and the next red pulse: a full silent drum in between.
 const REST_BEATS := 2.0
 ## A parry whose shield is planted within these times (s) of the strike is perfect:
@@ -75,6 +99,13 @@ const MISS_COLOR := Color(1.0, 0.5, 0.3)
 ## Light of the clash on a perfect block: peak energy and duration (s).
 const CLASH_ENERGY := 8.0
 const CLASH_TIME := 0.35
+## A knight whose whole series was parried perfectly is stunned for this many sixteenths of
+## a beat ("ass_": the parried strike, then two sixteenths of stun).
+const STUN_STEPS := 2.0
+const STUN_CLIP_LENGTH := 0.6
+
+## Kind of knight (a key of KINDS): set before it is added to the level.
+var variety: StringName = &"purple"
 
 var _anim: AnimationPlayer
 var _post := Vector3.ZERO
@@ -88,8 +119,14 @@ var _warn_time := -10.0
 var _strike_time := -10.0
 var _next_warn := 0.0
 var _clip_started := false
+## Times of the strikes of the series being prepared, and how many clips and strikes are done.
+var _hits: Array = []
+var _clip_index := 0
+var _hit_index := 0
 var _struck := false
 var _judged := false
+var _blocked := false
+var _stun_until := -10.0
 var _watched: Node = null
 var _drum: AudioStreamPlayer3D
 
@@ -118,7 +155,7 @@ func _ready() -> void:
 	if _anim != null:
 		_anim.animation_finished.connect(_on_animation_finished)
 	_light = OmniLight3D.new()
-	_light.light_color = AURA_COLOR
+	_light.light_color = _kind()["light"]
 	_light.omni_range = AURA_RANGE
 	_light.light_energy = AURA_ENERGY
 	_light.position.y = AURA_HEIGHT
@@ -150,9 +187,18 @@ func now() -> float:
 	return _clock
 
 
-## Time of the strike being prepared (the drum after the red pulse), or -10 when none.
+## Time of the first strike being prepared (the drum after the red pulse), or -10 when none.
 func strike_time() -> float:
 	return _strike_time
+
+
+## Time of the last strike of the series, or -10 when none.
+func end_time() -> float:
+	return -10.0 if _hits.is_empty() else _hits.back()
+
+
+func _kind() -> Dictionary:
+	return KINDS.get(variety, KINDS[&"purple"])
 
 
 ## Verdict on a parry whose shield is planted `planted` seconds after the strike (negative:
@@ -181,7 +227,7 @@ func judge_parry() -> void:
 			popup.show_text("Trop tard!", MISS_COLOR)
 		_:
 			popup.show_text("Parfait!", PERFECT_COLOR)
-			_clash()
+			_blocked = true
 
 
 func _process(delta: float) -> void:
@@ -214,12 +260,18 @@ func _physics_process(delta: float) -> void:
 		&"chase":
 			if hero_distance > LEASH_RANGE or _post_distance() > POST_RANGE:
 				_state = &"return"
-			elif hero_distance < ATTACK_RANGE and _clock >= _next_warn and not _others_busy():
-				_begin_windup()
 			else:
 				_turn_toward(to_hero, delta)
-				if hero_distance > STOP_DISTANCE:
-					wanted = to_hero.normalized() * CHASE_SPEED
+				var role := _role(hero)
+				if role == &"striker":
+					if hero_distance < ATTACK_RANGE and _clock >= _next_warn and not _others_busy():
+						_begin_windup()
+					elif hero_distance > STOP_DISTANCE:
+						wanted = to_hero.normalized() * CHASE_SPEED
+				elif role == &"fighter":
+					wanted = _orbit(hero, FIGHT_RADIUS, 0.0)
+				else:
+					wanted = _orbit(hero, CIRCLE_RADIUS, ORBIT_SPEED)
 		&"windup", &"attack":
 			_turn_toward(to_hero, delta)
 		&"return":
@@ -249,25 +301,123 @@ func _begin_windup() -> void:
 	var beat := Conductor.beat_duration()
 	_warn_time = maxf(ceilf(_clock / beat) * beat, maxf(_next_warn, _others_free_at()))
 	_strike_time = _warn_time + beat
+	_hits.clear()
+	var pattern: String = _kind()["pattern"]
+	for i in pattern.length():
+		if pattern[i] == "a":
+			_hits.append(_strike_time + i * beat / 4.0)
+	_clip_index = 0
+	_hit_index = 0
 	_state = &"windup"
 	_busy = true
 	_clip_started = false
+	_blocked = false
 	_struck = false
 	_judged = false
 	_play(&"Idle")
 
 
 func _update_attack() -> void:
-	if _state not in [&"windup", &"attack"]:
+	if _state == &"stun" and _clock >= _stun_until:
+		_busy = false
+		_state = &"chase"
+	if _state not in [&"windup", &"attack"] or _hits.is_empty():
 		return
-	# The Attack clip starts so that the sword falls exactly on the drum.
-	if not _clip_started and _clock >= _strike_time - ATTACK_HIT_AT:
+	# Each Attack clip starts so that the sword falls exactly on its strike.
+	var fast: bool = _kind()["pattern"] != "a___"
+	var hit_at := FAST_HIT_AT if fast else ATTACK_HIT_AT
+	if _clip_index < _hits.size() and _clock >= _hits[_clip_index] - hit_at:
 		_clip_started = true
 		_state = &"attack"
-		_play(&"Attack", 1.0, true)
-	if _clip_started and not _struck and _clock >= _strike_time:
-		_struck = true
-		_next_warn = _strike_time + REST_BEATS * Conductor.beat_duration()
+		_clip_index += 1
+		_play(FAST_CLIP if fast else &"Attack", FAST_SPEED if fast else 1.0, true)
+	if _hit_index < _clip_index and _clock >= _hits[_hit_index]:
+		_hit_index += 1
+		var last := _hit_index == _hits.size()
+		if _blocked:
+			_deflect(last)
+		else:
+			_land_strike()
+		if last:
+			_struck = true
+			_next_warn = _hits.back() + REST_BEATS * Conductor.beat_duration()
+			if _blocked:
+				_stun()
+
+
+## What this knight does around the hero: &"striker" (a fighter whose turn it is: goes in and
+## attacks; the one that has waited longest), &"fighter" (one of the MAX_FIGHTERS closest:
+## stays close and waits for its turn), or &"circle" (the others, circling around).
+func _role(hero: Node3D) -> StringName:
+	var peers: Array = []
+	for other in get_tree().get_nodes_in_group(&"enemy"):
+		if other.state() in [&"chase", &"windup", &"attack", &"stun"]:
+			peers.append(other)
+	peers.sort_custom(func(a: Node, b: Node) -> bool: return a._closer_than(b, hero))
+	var fighters := peers.slice(0, MAX_FIGHTERS)
+	if self not in fighters:
+		return &"circle"
+	var best: Node = null
+	for peer: Node in fighters:
+		if (
+			not peer.is_attacking()
+			and peer.state() != &"stun"
+			and (best == null or peer._comes_before(best, hero))
+		):
+			best = peer
+	return &"striker" if best == self else &"fighter"
+
+
+## Fighting order: the knights that are attacking, then the closest to the hero.
+func _closer_than(other: Node, hero: Node3D) -> bool:
+	if is_attacking() != other.is_attacking():
+		return is_attacking()
+	var mine := _flat_distance(hero)
+	var theirs: float = other._flat_distance(hero)
+	if not is_equal_approx(mine, theirs):
+		return mine < theirs
+	return get_instance_id() < other.get_instance_id()
+
+
+## Order of the knights around the hero: the one that struck the longest ago, then the closest.
+func _comes_before(other: Node, hero: Node3D) -> bool:
+	if not is_equal_approx(_strike_time, other._strike_time):
+		return _strike_time < other._strike_time
+	var mine := _flat_distance(hero)
+	var theirs: float = other._flat_distance(hero)
+	if not is_equal_approx(mine, theirs):
+		return mine < theirs
+	return get_instance_id() < other.get_instance_id()
+
+
+func _flat_distance(hero: Node3D) -> float:
+	return (
+		Vector2(
+			global_position.x - hero.global_position.x, global_position.z - hero.global_position.z
+		)
+		. length()
+	)
+
+
+## Velocity that circles the hero at this radius, keeping clear of the other knights.
+func _orbit(hero: Node3D, radius: float, speed: float) -> Vector3:
+	var away := global_position - hero.global_position
+	away.y = 0.0
+	var distance := maxf(away.length(), 0.01)
+	var outward := away / distance
+	var tangent := Vector3(outward.z, 0.0, -outward.x)
+	var error := radius - distance
+	var sideways := clampf(1.0 - absf(error) / 4.0, 0.0, 1.0)
+	var result := tangent * speed * sideways
+	result += outward * clampf(error * 2.0, -CHASE_SPEED, CHASE_SPEED)
+	for other in get_tree().get_nodes_in_group(&"enemy"):
+		if other == self:
+			continue
+		var apart: Vector3 = global_position - other.global_position
+		apart.y = 0.0
+		if apart.length() < SEPARATION:
+			result += apart.normalized() * (SEPARATION - apart.length()) * 3.0
+	return result.limit_length(CHASE_SPEED)
 
 
 ## True while another knight is preparing or swinging a strike that has not fallen yet:
@@ -285,7 +435,7 @@ func _others_free_at() -> float:
 	var free_at := 0.0
 	for other in get_tree().get_nodes_in_group(&"enemy"):
 		if other != self:
-			free_at = maxf(free_at, other.strike_time() + Conductor.beat_duration())
+			free_at = maxf(free_at, other.end_time() + Conductor.beat_duration())
 	return free_at
 
 
@@ -309,7 +459,11 @@ func _watch(hero: Node3D) -> void:
 		return
 	_watched = hero
 	var visual: Node = hero.hero() if hero.has_method("hero") else null
-	if visual != null and visual.has_signal("parry_started"):
+	if (
+		visual != null
+		and visual.has_signal("parry_started")
+		and not visual.is_connected("parry_started", judge_parry)
+	):
 		visual.connect("parry_started", judge_parry)
 
 
@@ -335,6 +489,15 @@ func _play(clip: StringName, speed := 1.0, restart := false) -> void:
 
 
 func _on_beat(_index: int) -> void:
+	# Only the closest knights drum: a crowd does not saturate the sound.
+	var hero := _nearest_hero()
+	if hero != null:
+		var closer := 0
+		for other in get_tree().get_nodes_in_group(&"enemy"):
+			if other != self and other._flat_distance(hero) < _flat_distance(hero):
+				closer += 1
+		if closer >= MAX_DRUMS:
+			return
 	_drum.play()
 
 
@@ -342,30 +505,52 @@ func _on_animation_finished(clip: StringName) -> void:
 	if clip == &"Taunt":
 		_busy = false
 		_state = &"chase"
-	elif clip == &"Attack":
+	elif clip == &"Attack" or clip == FAST_CLIP:
+		if _state == &"attack":
+			_busy = false
+			_state = &"chase"
+	elif clip == &"Hit" and _state == &"attack":
 		_busy = false
 		_state = &"chase"
-	elif clip == &"Hit":
-		_busy = false
-		if _state == &"attack":
-			_state = &"chase"
 
 
-## A perfect block: the sword rebounds, a flash of light and the knight reels.
-func _clash() -> void:
+## The sword has fallen: a hero in reach whose shield is not up is hit.
+func _land_strike() -> void:
+	var hero := _nearest_hero()
+	if hero == null or _blocked or not hero.has_method("take_hit"):
+		return
+	var offset := hero.global_position - global_position
+	offset.y = 0.0
+	if offset.length() > STRIKE_REACH:
+		return
+	var visual: Node = hero.hero() if hero.has_method("hero") else null
+	if visual != null and visual.has_method("is_guarding") and visual.is_guarding():
+		return
+	hero.take_hit(global_position)
+
+
+## A strike of a perfectly parried series falls: the sword rebounds on the shield, with a flash
+## of light. The last one rings with its own sound.
+func _deflect(last: bool) -> void:
 	var flash := OmniLight3D.new()
 	flash.light_color = PERFECT_COLOR
 	flash.omni_range = 7.0
-	flash.light_energy = CLASH_ENERGY
+	flash.light_energy = CLASH_ENERGY if last else CLASH_ENERGY * 0.4
 	flash.position = Vector3(0.0, 1.4, -1.0)
 	add_child(flash)
 	var tween := create_tween()
 	tween.tween_property(flash, "light_energy", 0.0, CLASH_TIME)
 	tween.tween_callback(flash.queue_free)
+	Audio.play(&"parry_final" if last else &"block")
+
+
+## The whole series was parried: the knight reels for STUN_STEPS sixteenths of a beat.
+func _stun() -> void:
+	var length := STUN_STEPS * Conductor.beat_duration() / 4.0
+	_stun_until = _clock + length
+	_state = &"stun"
 	_busy = true
-	_state = &"attack"
-	_next_warn = maxf(_next_warn, _strike_time + REST_BEATS * Conductor.beat_duration())
-	_play(&"Hit", 1.0, true)
+	_play(&"Hit", STUN_CLIP_LENGTH / length, true)
 
 
 func _beat_phase() -> float:
@@ -384,7 +569,7 @@ func _apply_glow() -> void:
 	if _state in [&"windup", &"attack"] and _clock >= _warn_time:
 		hold = 1.0
 	_light.light_energy = AURA_ENERGY + PULSE_ENERGY * soul + RED_ENERGY * maxf(warning, hold * 0.4)
-	_light.light_color = AURA_COLOR.lerp(RED_COLOR, maxf(warning, hold * 0.6))
+	_light.light_color = _kind()["light"].lerp(RED_COLOR, maxf(warning, hold * 0.6))
 	for entry: Array in _glows:
 		var part: String = entry[0]
 		var material: BaseMaterial3D = entry[1]
@@ -394,7 +579,8 @@ func _apply_glow() -> void:
 		var base := GLOW_BASE * (1.0 + PULSE_GLOW * soul)
 		if part == "blade":
 			base = GLOW_BASE * BLADE_REST
-		var violet := Color(base, base, base)
+		var tint: Color = _kind()["tint"]
+		var violet := Color(base * tint.r, base * tint.g, base * tint.b)
 		material.albedo_color = violet.lerp(RED_GLOW, red)
 
 

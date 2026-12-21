@@ -342,7 +342,7 @@ func _check_village() -> void:
 			),
 			"%s stands in the forest, with its animations" % guard.name
 		)
-	await _check_knight_rhythm(level)
+	load("res://tests/knight_checks.gd").new(root, _check).check_all(level)
 	var fence := landmarks.find_children("Palisade_*", "Node3D", false, false).size()
 	_check(fence > 50, "a palisade closes the whole circle (%d pieces)" % fence)
 	var wall_top := 0.0
@@ -898,74 +898,3 @@ func _check_net() -> void:
 	_check(net.missing_heroes().is_empty(), "net: Gardien and Archer make a game")
 	net.leave()
 	_check(not net.in_room(), "net: leaving closes the room")
-
-
-## The knight's attack pattern: red pulse, strike on the next drum, verdict on a parry.
-func _check_knight_rhythm(level: Node) -> void:
-	var knight_script := load("res://scripts/enemies/knight.gd")
-	_check(
-		knight_script.verdict(-0.4) == &"early",
-		"a parry planted 0.4 s before the strike is too early"
-	)
-	_check(
-		knight_script.verdict(-0.05) == &"perfect",
-		"a parry planted just before the strike is perfect"
-	)
-	_check(knight_script.verdict(0.0) == &"perfect", "a parry planted on the strike is perfect")
-	_check(
-		knight_script.verdict(0.2) == &"late", "a parry planted 0.2 s after the strike is too late"
-	)
-	var knight: Node = level.get_node("ForestEnemies").get_child(0)
-	_check_knight_swing_speed(knight)
-	_check_knight_turns(knight, level.get_node("ForestEnemies").get_child(1))
-	knight.set("_state", &"chase")
-	knight._begin_windup()
-	var beat: float = root.get_node("Conductor").beat_duration()
-	_check(
-		is_equal_approx(knight.strike_time() - knight.get("_warn_time"), beat),
-		"the strike falls one drum after the red pulse"
-	)
-	_check(knight.get("_warn_time") >= knight.now(), "the red pulse waits for the next drum")
-	_check(knight._red_pulse(0.05) > 0.99, "the red pulse is full right after its drum")
-	_check(knight._red_pulse(-0.1) == 0.0, "no red pulse before its drum")
-	# A parry planted right on the strike is perfect; the popup says so.
-	knight.set("_clock", knight.strike_time() - 0.07)
-	knight.set("_state", &"attack")
-	knight.judge_parry()
-	var shown := root.find_child("JudgementPopup", true, false)
-	_check(shown != null and shown.text() == "Parfait!", "a well-timed parry shows Parfait!")
-	knight.set("_judged", false)
-	knight.set("_clock", knight.strike_time() - 0.6)
-	knight.judge_parry()
-	_check(shown.text() == "Trop tôt!", "a parry far before the strike shows Trop tôt!")
-	knight.set("_judged", false)
-	knight.set("_clock", knight.strike_time() + 0.2)
-	knight.judge_parry()
-	_check(shown.text() == "Trop tard!", "a parry after the strike shows Trop tard!")
-
-
-## A swing never inherits the speed of the run before it.
-func _check_knight_swing_speed(knight: Node) -> void:
-	var anim := knight.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	knight._play(&"Walk", 3.0)
-	knight._play(&"Attack", 1.0, true)
-	_check(is_equal_approx(anim.speed_scale, 1.0), "the swing plays at normal speed after a run")
-
-
-## Knights take turns: never two attacks at once, one drum between two strikes.
-func _check_knight_turns(first: Node, second: Node) -> void:
-	first.set("_state", &"chase")
-	second.set("_state", &"chase")
-	first.set("_struck", false)
-	first._begin_windup()
-	_check(first.is_attacking(), "a knight that warns is attacking")
-	_check(second._others_busy(), "another knight waits while one prepares its strike")
-	first.set("_struck", true)
-	_check(not second._others_busy(), "the next knight may warn once the sword has fallen")
-	second._begin_windup()
-	var beat: float = root.get_node("Conductor").beat_duration()
-	_check(
-		second.get("_warn_time") >= first.strike_time() + beat - 0.001,
-		"the next knight warns one drum after the strike"
-	)
-	_check(first._drum != null, "a knight carries its drum")
