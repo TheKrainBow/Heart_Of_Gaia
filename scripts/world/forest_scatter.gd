@@ -29,6 +29,8 @@ const PROPS: Array = [
 	["Buisson_Ronce_P", 1.1, 14.0],
 	["Souche_Petite", 1.0, 6.0],
 ]
+## Small props the characters walk over: no collision (the knights got stuck on them).
+const NO_COLLISION: PackedStringArray = ["Rocher_M", "Souche_Petite"]
 ## Ground cover: asset id, count per hectare.
 const GROUND: Array = [
 	["Touffe_Epines", 700.0],
@@ -277,6 +279,9 @@ func _scatter_instances(entries: Array, parent: Node) -> void:
 				continue
 			_occupy(point, radius)
 			var instance := _scene(id).instantiate() as Node3D
+			if id in NO_COLLISION:
+				for body in instance.find_children("*", "CollisionObject3D", true, false):
+					body.free()
 			instance.transform = _random_transform(point)
 			parent.add_child(instance)
 

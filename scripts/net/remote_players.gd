@@ -27,6 +27,7 @@ func _ready() -> void:
 	Net.roster_changed.connect(_refresh)
 	Net.state_received.connect(_on_state)
 	Net.event_received.connect(_on_event)
+	Net.hit_received.connect(_on_hit)
 	Net.connection_lost.connect(_on_connection_lost)
 	_refresh()
 
@@ -77,6 +78,13 @@ func _on_state(
 func _on_event(id: int, kind: String, data: Variant) -> void:
 	if _puppets.has(id):
 		_puppets[id].apply_event(kind, data)
+
+
+## An enemy struck us (the server says so): our own player takes the blow.
+func _on_hit(from: Vector3) -> void:
+	var player := get_parent()
+	if player != null and player.has_method("take_hit"):
+		player.take_hit(from)
 
 
 func _on_connection_lost() -> void:

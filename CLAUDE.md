@@ -28,12 +28,12 @@ Versions and their changes are tracked in `CHANGELOG.md`, newest first.
 - `project.godot`: main scene `scenes/ui/main_menu.tscn`; autoloads `Settings`, `Audio`, `Conductor`, `Net`, `Game`.
 - `scenes/ui/`: main menu and hero select; `scenes/world/`: village, forest and test scenes; `scenes/characters/`: one scene per hero and the player.
 - `scripts/core/`: autoloads (`settings.gd` saves `user://settings.cfg`, `conductor.gd` the beat).
-- `scripts/net/`: `net.gd` (autoload `Net`, same script on server and clients so the RPCs line up), `server_main.gd` (headless dedicated server), remote player puppets.
+- `scripts/net/`: `net.gd` (autoload `Net`, same script on server and clients so the RPCs line up), `server_main.gd` (headless dedicated server), remote player puppets. `room_arena.gd` (one per room on the server: the knights and the heroes as points), `server_hero.gd`.
 - `scripts/tools/`: `build_hero_animations.gd` writes `assets/animations/<hero>.tres`; `hero_post_import.gd` runs at GLB import.
 - `assets/`: GLB heroes, generated animations, audio, world assets (LFS).
 - `launcher/` (ignored by Godot, `.gdignore`): the Windows launcher, C++ (`launcher.cpp`, `Update.hpp`: manifest and versions, tested by `test_update.cpp`), adapted from ft_vox's; `build.sh` cross-compiles it with mingw-w64. `background.bmp` comes from `background_source.png` (`scripts/tools/make_launcher_background.gd`), `gaia.ico` from `make_icon.py`. `launcher/deploy/`: the publishing on this VM (below).
 - `export_presets.cfg`: "Windows Desktop" exports `gaia.exe` (the unchanged Godot template), `gaia.pck`, `gaia.console.exe` to `export/windows/`. `user://` is `%APPDATA%\.heart_of_gaia` (`config/custom_user_dir_name`), the launcher's folder too.
-- Main flow: main menu → create / join a room on the server → hero select → village; each client sends its own state 20 times a second, the server only relays.
+- Main flow: main menu → create / join a room on the server → hero select → village; each client sends its own state 20 times a second, the server relays the players, and simulates the enemies of each room.
 
 ## Links
 - Depends on: the game server `gaia.maagosti.fr`, UDP 7777 (`Net.DEFAULT_SERVER`); `-- --server host[:port]` overrides it.
@@ -49,6 +49,7 @@ Versions and their changes are tracked in `CHANGELOG.md`, newest first.
 - Release: rename `[next]` to `[vX.Y.Z]` under a fresh `[next]`, commit on `master`, `git tag vX.Y.Z && git push origin master vX.Y.Z`; the VM publishes it, then updates the server.
 
 ## Gotchas
+- Enemies (`scripts/enemies/`): `knight_base.gd` (shared, visual), `knight.gd` (the sim: LOCAL offline, SERVER in a room arena), `knight_puppet.gd` (what a client shows from the server snapshots). The server has no trees or rocks: knights walk through them. Server scripts must not name the `Net` autoload at load time from `net.gd` (cyclic): `room_arena.gd` is `load`ed.
 - Do not touch: `assets/animations/*.tres` (generated, overwritten by `build_hero_animations.gd`).
 - Any change to the RPCs of `scripts/net/net.gd` breaks clients of another version (Godot's RPC checksum): it needs a new tag, see Versions above.
 - LFS files must be pulled (`git lfs pull`) before importing or exporting; without them the GLB/PNG are 132-byte pointers.

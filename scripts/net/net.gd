@@ -9,8 +9,11 @@ extends Node
 ## is confirmed the player goes to the village, sends its state with send_state() and
 ## its actions with send_event(); the others come back as `state_received` and
 ## `event_received`.
-## Server: start_server() listens, the rooms live in memory and the server only relays:
-## each client moves its own hero, nothing is simulated here.
+## Server: start_server() listens and the rooms live in memory. Each client moves its own hero
+## (the server relays the states); the enemies are simulated here, one arena per room (see
+## room_arena.gd): the clients send their parries and shots (send_parry, send_shot), the server
+## answers with the knights (`knights_received`) and with the blows the heroes take
+## (`hit_received`). All of it runs on one clock, server_time().
 
 ## Someone entered or left the room, or took a hero.
 signal roster_changed
@@ -29,6 +32,10 @@ signal state_received(
 	peer_id: int, position: Vector3, velocity: Vector3, yaw: float, pitch: float, flags: int
 )
 signal event_received(peer_id: int, kind: String, data: Variant)
+## The knights of the room, as the server sees them (see Knight.snapshot()).
+signal knights_received(snapshots: Array)
+## An enemy struck us: from where.
+signal hit_received(from: Vector3)
 
 ## The game server. Override with server_address (tests, a local server), or on the
 ## command line: godot -- --server host[:port].
@@ -57,6 +64,15 @@ const FLAG_ON_FLOOR := 8
 const REQUIRED_HEROES: PackedStringArray = ["Gardien", "Archer"]
 ## Kinds of events a player can send (the server drops anything else).
 const EVENT_KINDS: PackedStringArray = ["air_jump", "primary", "one_shot", "arrow"]
+## Seconds between two clock probes (faster at first), and how far a clock sample is trusted.
+const PING_FIRST := 0.2
+const PING_EVERY := 4.0
+const PING_BURST := 8
+const RTT_DRIFT := 0.002
+## The server drops a parry or a shot said to be older than this (s) or from the future.
+const MAX_ACTION_AGE := 0.6
+## Distance (m) between the arenas of two rooms.
+const ARENA_SPACING := 1000.0
 
 ## True on the dedicated server.
 var is_server := false
@@ -76,11 +92,18 @@ var _pending: Dictionary = {}
 var _connect_timer: SceneTreeTimer
 var _reply_timer: SceneTreeTimer
 var _last_send := 0.0
+var _clock_offset := 0.0
+var _best_rtt := INF
+var _pings := 0
+var _ping_wait := 0.0
 
 # Server: room key -> {"name": String, "players": Array[int]}, and peer id ->
 # {"name": String, "hero": String, "room": String (key)}.
 var _rooms: Dictionary = {}
 var _players: Dictionary = {}
+# Server: room key -> its arena (the knights fight the heroes of that room).
+var _arenas: Dictionary = {}
+var _arena_count := 0
 
 
 func _ready() -> void:
@@ -98,6 +121,22 @@ func _ready() -> void:
 	var at := args.find("--server")
 	if at >= 0 and at + 1 < args.size():
 		server_address = args[at + 1]
+
+
+func _process(delta: float) -> void:
+	if not in_room() or not _is_connected():
+		return
+	_ping_wait -= delta
+	if _ping_wait <= 0.0:
+		_ping_wait = PING_FIRST if _pings < PING_BURST else PING_EVERY
+		_pings += 1
+		_srv_ping.rpc_id(1, Time.get_ticks_msec() / 1000.0)
+
+
+## The time of the server (s): the same for every player of the room, to within a few
+## milliseconds. The enemies (and the drums they play) run on it.
+func server_time() -> float:
+	return Time.get_ticks_msec() / 1000.0 + _clock_offset
 
 
 # --- Client ---------------------------------------------------------------------
@@ -120,11 +159,18 @@ func leave() -> void:
 	_pending = {}
 	room = ""
 	roster = []
+	_clock_offset = 0.0
+	_best_rtt = INF
+	_pings = 0
+	_ping_wait = 0.0
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
 	is_server = false
 	_rooms.clear()
+	for arena: Node in _arenas.values():
+		arena.queue_free()
+	_arenas.clear()
 	_players.clear()
 
 
@@ -175,6 +221,18 @@ func send_state(position: Vector3, velocity: Vector3, yaw: float, pitch: float, 
 		return
 	_last_send = now
 	_srv_state.rpc_id(1, position, velocity, yaw, pitch, flags)
+
+
+## We start a parry now (the Gardien): the server judges it against the strikes of the knights.
+func send_parry() -> void:
+	if in_room():
+		_srv_parry.rpc_id(1, server_time())
+
+
+## We let go of an arrow now (the Archer), from origin along direction.
+func send_shot(origin: Vector3, direction: Vector3) -> void:
+	if in_room():
+		_srv_shot.rpc_id(1, server_time(), origin, direction)
 
 
 ## Tells the other players of the room about an action (see EVENT_KINDS).
@@ -368,6 +426,28 @@ func _cli_state(
 	state_received.emit(peer_id, position, velocity, yaw, pitch, flags)
 
 
+@rpc("authority", "call_remote", "unreliable_ordered", 2)
+func _cli_knights(snapshots: Array) -> void:
+	knights_received.emit(snapshots)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cli_hit(from: Vector3) -> void:
+	hit_received.emit(from)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _cli_pong(client_time: float, server_time_now: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var rtt := now - client_time
+	# The sample with the shortest round trip is the most exact; the bar rises a little at each
+	# pong so that the clock follows a drift.
+	_best_rtt += RTT_DRIFT
+	if rtt <= _best_rtt:
+		_best_rtt = rtt
+		_clock_offset = server_time_now + rtt / 2.0 - now
+
+
 @rpc("authority", "call_remote", "reliable")
 func _cli_event(peer_id: int, kind: String, data: Variant) -> void:
 	event_received.emit(peer_id, kind, data)
@@ -436,6 +516,7 @@ func _srv_enter(create: bool, room_name: String, player_name: String) -> void:
 		return
 	if create:
 		_rooms[key] = {"name": room_name, "players": []}
+		_open_arena(key)
 	var entry: Dictionary = _rooms[key]
 	(entry["players"] as Array).append(id)
 	_players[id] = {"name": player_name, "hero": "", "room": key}
@@ -492,6 +573,8 @@ func _srv_claim(hero_name: String) -> void:
 			return
 	player["hero"] = hero_name
 	_log("%s (%d) took %s" % [player["name"], id, hero_name])
+	if _arenas.has(player["room"]):
+		(_arenas[player["room"]] as Node).add_hero(id, hero_name)
 	_cli_claim_result.rpc_id(id, true, hero_name, "")
 	_broadcast_roster(player["room"])
 
@@ -503,6 +586,8 @@ func _srv_state(position: Vector3, velocity: Vector3, yaw: float, pitch: float, 
 	var id := multiplayer.get_remote_sender_id()
 	if not _players.has(id) or _players[id]["hero"] == "":
 		return
+	if _arenas.has(_players[id]["room"]):
+		(_arenas[_players[id]["room"]] as Node).move_hero(id, position, velocity)
 	for other_id in _others(id):
 		_cli_state.rpc_id(other_id, id, position, velocity, yaw, pitch, flags)
 
@@ -518,6 +603,67 @@ func _srv_event(kind: String, data: Variant) -> void:
 		_cli_event.rpc_id(other_id, id, kind, data)
 
 
+@rpc("any_peer", "call_remote", "unreliable")
+func _srv_ping(client_time: float) -> void:
+	if is_server:
+		_cli_pong.rpc_id(multiplayer.get_remote_sender_id(), client_time, server_time())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _srv_parry(time: float) -> void:
+	var arena := _arena_of(multiplayer.get_remote_sender_id())
+	if arena != null and _fresh(time):
+		arena.parry(multiplayer.get_remote_sender_id(), time)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _srv_shot(time: float, origin: Vector3, direction: Vector3) -> void:
+	var arena := _arena_of(multiplayer.get_remote_sender_id())
+	if arena != null and _fresh(time) and direction.is_finite() and origin.is_finite():
+		arena.shot(multiplayer.get_remote_sender_id(), time, origin, direction)
+
+
+## Server: tells the player id that an enemy struck them, from the world position `from`.
+func send_hit(id: int, from: Vector3) -> void:
+	if is_server:
+		_cli_hit.rpc_id(id, from)
+
+
+## Server: the knights of a room to its players.
+func send_knights(key: String, snapshots: Array) -> void:
+	if not _rooms.has(key):
+		return
+	for id: int in _rooms[key]["players"]:
+		_cli_knights.rpc_id(id, snapshots)
+
+
+## True if a time said by a client is not from the future nor too old to be believed.
+func _fresh(time: float) -> bool:
+	return absf(server_time() - time) <= MAX_ACTION_AGE
+
+
+func _arena_of(id: int) -> Node:
+	if not is_server or not _players.has(id):
+		return null
+	return _arenas.get(_players[id]["room"])
+
+
+func _open_arena(key: String) -> void:
+	var arena: Node3D = load("res://scripts/net/room_arena.gd").new()
+	arena.room_key = key
+	# Every room has its own stretch of the world: the knights of a room never meet another's.
+	_arena_count += 1
+	arena.position = Vector3(_arena_count * ARENA_SPACING, 0.0, 0.0)
+	add_child(arena)
+	_arenas[key] = arena
+
+
+func _close_arena(key: String) -> void:
+	if _arenas.has(key):
+		(_arenas[key] as Node).queue_free()
+		_arenas.erase(key)
+
+
 func _on_peer_disconnected(id: int) -> void:
 	if not is_server or not _players.has(id):
 		return
@@ -526,8 +672,11 @@ func _on_peer_disconnected(id: int) -> void:
 	_log("%s (%d) left" % [player["name"], id])
 	_players.erase(id)
 	(_rooms[key]["players"] as Array).erase(id)
+	if _arenas.has(key):
+		(_arenas[key] as Node).remove_hero(id)
 	if (_rooms[key]["players"] as Array).is_empty():
 		_log("room '%s' closed" % _rooms[key]["name"])
+		_close_arena(key)
 		_rooms.erase(key)
 	else:
 		_broadcast_roster(key)

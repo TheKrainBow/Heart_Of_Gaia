@@ -1,13 +1,16 @@
 extends SceneTree
 ## Scripted client for trying a running server (see scripts/net/server_main.gd).
 ## godot --headless --path . -s res://tests/net_client.gd -- \
-##   --address 127.0.0.1 --room Test --name Alice --create|--join --hero Archer [--version 1.2.0]
+##   --address 127.0.0.1 --room Test --name Alice --create|--join --hero Archer
+##   [--version 1.2.0] [--forest]
 ## Connects, enters the room, takes the hero, moves for a few seconds and prints what
 ## it sees (roster, the other players' states and events), then quits.
 
 var _net  # The Net autoload (see server_main.gd on why it is not named directly)
 var _hero := ""
 var _seen_states := 0
+var _seen_knights := 0
+var _last_knights: Array = []
 var _seen_events: PackedStringArray = []
 
 
@@ -33,6 +36,12 @@ func _initialize() -> void:
 		func(_id: int, _p: Vector3, _v: Vector3, _y: float, _pi: float, _f: int) -> void:
 			_seen_states += 1
 	)
+	_net.knights_received.connect(
+		func(snapshots: Array) -> void:
+			_seen_knights += 1
+			_last_knights = snapshots
+	)
+	_net.hit_received.connect(func(from: Vector3) -> void: print("HIT from ", from))
 	_net.event_received.connect(
 		func(id: int, kind: String, data: Variant) -> void:
 			print("EVENT from ", id, ": ", kind, " ", data)
@@ -62,10 +71,23 @@ func _after_enter(_room: String) -> void:
 		return
 	for i in int(_arg(OS.get_cmdline_user_args(), "--ticks", "40")):
 		await create_timer(0.1).timeout
-		_net.send_state(Vector3(i * 0.1, 1.0, 8.0), Vector3(1, 0, 0), 0.0, 0.0, _net.FLAG_ON_FLOOR)
+		_net.send_state(
+			Vector3(i * 0.1, 1.0, -46.0 if "--forest" in OS.get_cmdline_user_args() else 8.0),
+			Vector3(1, 0, 0),
+			0.0,
+			0.0,
+			_net.FLAG_ON_FLOOR
+		)
 		if i == 20:
 			_net.send_event("air_jump")
 	print("STATES SEEN ", _seen_states)
+	print(
+		"KNIGHTS SEEN ",
+		_seen_knights,
+		" first ",
+		_last_knights.front() if not _last_knights.is_empty() else []
+	)
+	print("CLOCK OFFSET ", _net.server_time() - Time.get_ticks_msec() / 1000.0)
 	quit(0)
 
 

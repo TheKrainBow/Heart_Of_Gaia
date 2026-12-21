@@ -28,6 +28,21 @@ static func build_all() -> Dictionary:
 	}
 
 
+## The blip that sounds with each red pulse of an enemy: a short, bright ping that drops
+## a little in pitch. The enemies play it higher or lower to tell their kinds apart.
+static func pulse_blip() -> AudioStreamWAV:
+	var count := int(RATE * 0.18)
+	var data := PackedFloat32Array()
+	data.resize(count)
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / RATE
+		phase += TAU * (760.0 - 180.0 * minf(t * 6.0, 1.0)) / RATE
+		var env := minf(t / 0.003, 1.0) * exp(-t * 26.0)
+		data[i] = (sin(phase) + sin(phase * 2.0) * 0.35) * env
+	return _stream(data, 0.8, RATE)
+
+
 ## One beat of the drum, not looping: what the enemies play on every beat.
 static func drum_soft() -> AudioStreamWAV:
 	return _drum_beat(false)

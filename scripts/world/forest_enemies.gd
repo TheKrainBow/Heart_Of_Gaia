@@ -5,6 +5,7 @@ extends Node3D
 ## Only in the running game (the editor shows none).
 
 const Knight := preload("res://scripts/enemies/knight.gd")
+const KnightPuppet := preload("res://scripts/enemies/knight_puppet.gd")
 ## Posts of the knights: x, z (m), and the kind (a key of Knight.KINDS).
 const POSTS: Array = [
 	[Vector2(4.0, -52.0), &"purple"],
@@ -16,17 +17,40 @@ const POSTS: Array = [
 	[Vector2(9.0, -87.0), &"gold"],
 ]
 
+## How the knights live here: alone in a local game (Knight.Role.LOCAL, which becomes a puppet
+## of the server's knights in an online room), or as the server of a room (SERVER, with the
+## node whose children are the heroes of the room, and how long a strike waits for a parry).
+var role: int = Knight.Role.LOCAL
+var heroes_root: Node
+var hit_grace := 0.0
+
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	# Online, the knights are the server's: these only show them.
+	var online := role == Knight.Role.LOCAL and Net.in_room()
+	if online:
+		Net.knights_received.connect(_on_knights)
 	for i in POSTS.size():
 		var post: Vector2 = POSTS[i][0]
-		var knight := Knight.new()
+		var knight: CharacterBody3D = (KnightPuppet if online else Knight).new()
+		knight.role = Knight.Role.PUPPET if online else role
+		if role == Knight.Role.SERVER:
+			knight.heroes_root = heroes_root
+			knight.hit_grace = hit_grace
 		knight.name = "Knight_%d" % i
 		knight.variety = POSTS[i][1]
 		knight.position = Vector3(post.x, 0.05, post.y)
 		add_child(knight)
+
+
+## The snapshots of the server, in the order of the posts.
+func _on_knights(snapshots: Array) -> void:
+	var nodes := get_children()
+	for i in mini(nodes.size(), snapshots.size()):
+		if snapshots[i] is Array:
+			nodes[i].apply_snapshot(snapshots[i])
 
 
 func knights() -> Array[Node]:

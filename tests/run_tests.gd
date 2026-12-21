@@ -898,3 +898,4 @@ func _check_net() -> void:
 	_check(net.missing_heroes().is_empty(), "net: Gardien and Archer make a game")
 	net.leave()
 	_check(not net.in_room(), "net: leaving closes the room")
+	await load("res://tests/server_checks.gd").new(root, _check).check_all()

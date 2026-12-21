@@ -178,11 +178,13 @@ func _load_hero() -> void:
 	_hero = packed.instantiate() as Node3D
 	_visual_root.add_child(_hero)
 	if _hero.has_signal("arrow_released"):
-		_hero.connect("arrow_released", func() -> void: _arrows_pending += 1)
+		_hero.connect("arrow_released", _on_arrow_released)
 	if _hero.has_signal("arrow_nocked"):
 		_hero.connect("arrow_nocked", func() -> void: Audio.play(&"nock", -4.0))
 	if _hero.has_signal("drum_hit"):
 		_hero.connect("drum_hit", func() -> void: Audio.play(&"drum_hit"))
+	if _hero.has_signal("parry_started"):
+		_hero.connect("parry_started", _on_parry_started)
 	if _hero.has_signal("guard_raised"):
 		_hero.connect("guard_raised", func() -> void: Audio.play(&"block"))
 
@@ -213,6 +215,25 @@ func take_hit(from: Vector3) -> void:
 ## The hero node (Gardien, Archer or Barde) the player plays.
 func hero() -> Node3D:
 	return _hero
+
+
+## The Gardien starts a parry: online, the server judges it against the strikes of the knights.
+func _on_parry_started() -> void:
+	if Net.in_room():
+		Net.send_parry()
+
+
+## The bow lets go: the arrow will fly at the next physics step, but what counts for the
+## enemies is this moment.
+func _on_arrow_released() -> void:
+	_arrows_pending += 1
+	var origin := _camera.global_position
+	var direction := -_camera.global_basis.z
+	if Net.in_room():
+		# The knights live on the server: it settles the shot.
+		Net.send_shot(origin, direction)
+	else:
+		get_tree().call_group(&"enemy", "shot_at", origin, direction)
 
 
 func _unhandled_input(event: InputEvent) -> void:

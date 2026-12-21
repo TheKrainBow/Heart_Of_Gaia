@@ -1,5 +1,31 @@
 [next]
 
+
+[v1.4.0]
+Multiplayer
+• The knights live on the server: in a room, everyone sees the same knights, doing the same thing at the same moment. Your parries and your arrows are sent to the server, which decides what they do: the Gardien never hurts a knight by himself, the Archer takes its life points when he shoots it stunned. A strike lands a very little later than the sword falls
+
+Compatibility
+• Players and server must both update: the knights are now simulated by the server
+
+Enemies
+• Enemies have 3 life points, shown above their head. The Archer takes one by shooting an arrow, aimed at that knight, during the stun that follows a series parried perfectly: only the moment of the shot counts, not where the arrow lands. At zero, the knight falls
+
+Fixes
+• A gold knight no longer freezes in its attack, and no other knight waits for a knight that does not strike
+
+World
+• Small rocks and stumps of the forest no longer block you: characters and enemies walk over them
+
+Enemies
+• Knights no longer walk through each other (they collide), and the four in fight mode spread evenly around the hero, farther away (3 m), so every attack can be seen coming
+• Knights no longer wait for each other: one can pulse while another strikes, so the strikes follow without a pause (two strikes never meet)
+• Every pattern starts on a drum: after a gold series, the next ones no longer drift by a sixteenth of a beat
+• Blue and gold knights now strike the right number of times: blue p_p_a_a_, gold p_ppa_aa, purple p___a___ (p = red pulse with a blip, a = strike)
+• Every strike of a series has its own parry: a perfect parry blocks it and frees the Gardien at once to parry the next one, at any pace
+• The last strike of a series that was all parried perfectly rings with its own sound, and the knight is stunned
+
+
 [v1.3.2]
 Enemies
 • Gold and blue knights join the purple ones, with their own patterns: purple strikes once, blue twice, gold three times

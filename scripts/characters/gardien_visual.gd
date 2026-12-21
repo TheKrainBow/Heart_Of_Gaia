@@ -49,6 +49,15 @@ func primary_action() -> void:
 	parry_started.emit()
 
 
+## A perfect parry frees the shield at once: the animation is cut and the next click starts
+## a new parry right away, at any pace.
+func reset_parry() -> void:
+	_parry_time = -1.0
+	_cooldown_left = 0.0
+	if _has_gestures:
+		_tree.set("parameters/gesture/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+
 ## True while the shield actually protects (for the future damage code).
 func is_guarding() -> bool:
 	return _parry_time >= PARRY_GUARD_FROM and _parry_time <= PARRY_GUARD_TO
