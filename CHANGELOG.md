@@ -1,4 +1,6 @@
 [next]
+
+[v1.2.0]
 Launcher
 • A Windows launcher installs the game, keeps it up to date and shows what changed in each version: download heart_of_gaia-launcher.exe from https://gaia.maagosti.fr/heart_of_gaia-launcher.exe
 • Your settings live in %APPDATA%\.heart_of_gaia, shared by every version
