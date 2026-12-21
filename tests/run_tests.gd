@@ -97,6 +97,14 @@ func _check_play_scenes() -> void:
 		await process_frame
 		await process_frame
 		_check(title_instance.page() == "home", "main menu: opens on the home page")
+		# The real buttons, not just _show: a button bound too early once showed nothing.
+		title_instance._host_button.pressed.emit()
+		_check(title_instance.page() == "create", "main menu: Créer une salle opens its page")
+		title_instance._show(title_instance._home)
+		for button in title_instance.find_children("*", "Button", true, false):
+			if (button as Button).text == "Rejoindre une salle":
+				(button as Button).pressed.emit()
+		_check(title_instance.page() == "join", "main menu: Rejoindre une salle opens its page")
 		title_instance._show(title_instance._settings)
 		_check(title_instance.page() == "settings", "main menu: settings page opens")
 		title_instance._show(title_instance._join)

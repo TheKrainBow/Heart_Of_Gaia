@@ -198,10 +198,10 @@ func _build_home() -> Control:
 	column.add_child(spacer)
 
 	_host_button = _button("Créer une salle")
-	_host_button.pressed.connect(_show.bind(_create))
+	_host_button.pressed.connect(func() -> void: _show(_create))
 	column.add_child(_host_button)
 	var join_button := _button("Rejoindre une salle")
-	join_button.pressed.connect(_show.bind(_join))
+	join_button.pressed.connect(func() -> void: _show(_join))
 	column.add_child(join_button)
 	var settings_button := _button("Paramètres")
 	settings_button.pressed.connect(func() -> void: _show(_settings))
