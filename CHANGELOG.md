@@ -1,6 +1,13 @@
 [next]
 
 
+[v1.4.2]
+Fixes
+• The sound of a perfect parry is much softer: the pulses of the knights can be heard
+• The life points of a knight are hidden by walls and trees
+• Online, parries and arrows are forgiven more: a little kindness for everyone (0.04 s) plus the lag of the connection
+
+
 [v1.4.1]
 Fixes
 • Online, knights no longer stop after their taunt: they run at you and attack again

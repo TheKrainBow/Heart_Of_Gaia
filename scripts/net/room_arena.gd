@@ -13,7 +13,7 @@ const ServerHero := preload("res://scripts/net/server_hero.gd")
 const SEND_INTERVAL := 0.05
 ## How long (s) after its time a strike is settled: a parry reaches the server after it was
 ## started (the network), and still counts.
-const HIT_GRACE := 0.05
+const HIT_GRACE := 0.08
 ## A shot is settled this long (s) after its time, once the strikes it depends on are settled.
 const SHOT_DELAY := 0.35
 const VILLAGE := "res://scenes/world/village.tscn"
@@ -83,7 +83,7 @@ func move_hero(id: int, position: Vector3, _velocity: Vector3) -> void:
 		hero.global_position = global_position + position
 		var net: Node = get_node("/root/Net")
 		hero.lag = net.lag_of(id)
-		hero.forgive = minf(hero.lag, net.MAX_FORGIVENESS)
+		hero.forgive = minf(net.BASE_FORGIVENESS + hero.lag, net.MAX_FORGIVENESS)
 
 
 ## The Gardien of player id started a parry at `time`.

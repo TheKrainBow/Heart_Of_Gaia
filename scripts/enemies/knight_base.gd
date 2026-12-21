@@ -508,7 +508,6 @@ func _build_hearts() -> void:
 		heart.mesh = sphere
 		heart.material_override = StandardMaterial3D.new()
 		heart.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		heart.material_override.no_depth_test = true
 		heart.material_override.render_priority = 10
 		heart.position = Vector3((i - (MAX_HP - 1) * 0.5) * HEART_SPACING, HEART_HEIGHT, 0.0)
 		heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

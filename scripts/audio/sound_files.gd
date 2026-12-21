@@ -25,10 +25,10 @@ const FILES := {
 	&"bow": [["bow_release", 0.165, -2.7]],
 	&"arrow_impact": [["arrow_impact", 0.120, -3.0]],
 	&"nock": [["bow_loading", 0.126, 12.0]],
-	&"block": [["block", 0.715, -0.1]],
+	&"block": [["block", 0.715, -6.0]],
 	&"drum_hit": [["drum_hit", 0.011, -3.0]],
 	# The last parry of a series of strikes, all perfect: a ringing clash.
-	&"parry_final": [["sword-parry", 0.029, 1.5]],
+	&"parry_final": [["sword-parry", 0.029, -5.0]],
 }
 
 

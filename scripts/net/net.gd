@@ -69,9 +69,11 @@ const PING_FIRST := 0.2
 const PING_EVERY := 4.0
 const PING_BURST := 8
 const RTT_DRIFT := 0.002
-## Kindness for a slow connection: a parry or a shot is forgiven half the ping, up to this (s);
+## Kindness online: a parry or a shot is forgiven BASE_FORGIVENESS plus the one way lag, up to
+## MAX_FORGIVENESS (s);
 ## the packets of the player are awaited up to MAX_LAG (s).
-const MAX_FORGIVENESS := 0.1
+const BASE_FORGIVENESS := 0.04
+const MAX_FORGIVENESS := 0.15
 const MAX_LAG := 0.3
 ## The server drops a parry or a shot said to be older than this (s) or from the future.
 const MAX_ACTION_AGE := 0.6
