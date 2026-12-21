@@ -1,0 +1,194 @@
+{
+ "kit": "Habitants ronces",
+ "version": 1,
+ "unit": "m",
+ "up": "Y",
+ "materials": [
+  "Ecorce_ronces",
+  "Tissu",
+  "Feuillage",
+  "Lueur"
+ ],
+ "note": "Lueur est un matériau non éclairé (orbes, fioles, lunettes) ; ajouter émission/bloom côté moteur.",
+ "skeleton": "même hiérarchie d’os que les héros (root, hips, spine, chest, neck, head, upperarm/forearm/hand/thigh/shin/foot _L/_R) + os d’accessoires",
+ "clips": [
+  "Idle",
+  "Walk",
+  "Talk",
+  "Action",
+  "Hit"
+ ],
+ "npcs": [
+  {
+   "id": "forgeron",
+   "label": "Forgeron (homme, marteau et tenailles)",
+   "file": "Habitant_Forgeron.glb",
+   "triangles": [
+    17752,
+    5915,
+    1902
+   ],
+   "height_m": 2.06,
+   "bones": 20,
+   "extra_bones": [
+    "tongs",
+    "hammer"
+   ],
+   "action_clip": "hammer",
+   "bytes": 1404836
+  },
+  {
+   "id": "mage",
+   "label": "Mage (robe, chapeau pointu, bâton et grimoire)",
+   "file": "Habitant_Mage.glb",
+   "triangles": [
+    20628,
+    7109,
+    2384
+   ],
+   "height_m": 2.62,
+   "bones": 20,
+   "extra_bones": [
+    "staff",
+    "book"
+   ],
+   "action_clip": "staff",
+   "bytes": 1625940
+  },
+  {
+   "id": "tavernier",
+   "label": "Tavernier (corpulent, tablier, chope)",
+   "file": "Habitant_Tavernier.glb",
+   "triangles": [
+    21080,
+    6973,
+    2148
+   ],
+   "height_m": 1.9,
+   "bones": 19,
+   "extra_bones": [
+    "mug"
+   ],
+   "action_clip": "mug",
+   "bytes": 1567224
+  },
+  {
+   "id": "alchimiste",
+   "label": "Alchimiste (femme, lunettes, bandoulière de fioles)",
+   "file": "Habitant_Alchimiste.glb",
+   "triangles": [
+    18756,
+    6937,
+    2556
+   ],
+   "height_m": 1.95,
+   "bones": 20,
+   "extra_bones": [
+    "flask_L",
+    "flask_R"
+   ],
+   "action_clip": "flask",
+   "bytes": 1541408
+  },
+  {
+   "id": "homme_villageois",
+   "label": "Villageois (homme, chapeau de paille, sac)",
+   "file": "Habitant_Homme_Villageois.glb",
+   "triangles": [
+    18042,
+    6283,
+    2098
+   ],
+   "height_m": 2.02,
+   "bones": 18,
+   "extra_bones": [],
+   "action_clip": "wave",
+   "bytes": 1417492
+  },
+  {
+   "id": "homme_ancien",
+   "label": "Ancien (homme, longue barbe, canne)",
+   "file": "Habitant_Homme_Ancien.glb",
+   "triangles": [
+    17992,
+    6181,
+    1960
+   ],
+   "height_m": 1.88,
+   "bones": 19,
+   "extra_bones": [
+    "cane"
+   ],
+   "action_clip": "cane",
+   "bytes": 1388008
+  },
+  {
+   "id": "femme_villageoise",
+   "label": "Villageoise (femme, robe, foulard, panier)",
+   "file": "Habitant_Femme_Villageoise.glb",
+   "triangles": [
+    18038,
+    6293,
+    2048
+   ],
+   "height_m": 1.9,
+   "bones": 19,
+   "extra_bones": [
+    "basket"
+   ],
+   "action_clip": "wave",
+   "bytes": 1454768
+  },
+  {
+   "id": "femme_ancienne",
+   "label": "Ancienne (femme, châle, canne)",
+   "file": "Habitant_Femme_Ancienne.glb",
+   "triangles": [
+    17636,
+    6129,
+    1966
+   ],
+   "height_m": 1.76,
+   "bones": 19,
+   "extra_bones": [
+    "cane"
+   ],
+   "action_clip": "cane",
+   "bytes": 1366524
+  },
+  {
+   "id": "enfant_garcon",
+   "label": "Enfant (garçon, bonnet, épée en bois)",
+   "file": "Habitant_Enfant_Garcon.glb",
+   "triangles": [
+    16172,
+    5533,
+    1700
+   ],
+   "height_m": 1.38,
+   "bones": 19,
+   "extra_bones": [
+    "toy"
+   ],
+   "action_clip": "play",
+   "bytes": 1208712
+  },
+  {
+   "id": "enfant_fille",
+   "label": "Enfant (fille, couettes, poupée)",
+   "file": "Habitant_Enfant_Fille.glb",
+   "triangles": [
+    16824,
+    5903,
+    1942
+   ],
+   "height_m": 1.25,
+   "bones": 19,
+   "extra_bones": [
+    "doll"
+   ],
+   "action_clip": "hop",
+   "bytes": 1302088
+  }
+ ]
+}

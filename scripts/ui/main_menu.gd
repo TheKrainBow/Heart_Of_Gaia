@@ -1,253 +1,339 @@
 extends Node3D
-## Start screen: the three heroes stand in a row in the dark, only their outlines
-## caught by a cold light from behind. Hovering one (mouse, or left / right keys)
-## lights it from above, with a beam, floating motes and its name; clicking it
-## (or Enter) enters the playground with that hero.
-## The stage (environment, camera, floor, rim light) is in main_menu.tscn; the
-## heroes, their lights and the interface are built here.
+## Main menu: the village camp seen from a slowly swaying camera, in daylight, with
+## the choices Host a game, Join a game, Settings and Quit. Hosting creates a
+## room on the game server, joining enters an existing one (by its name); either one
+## leads to the hero choice (hero_select.tscn). See Net.
+## The set is menu_backdrop.gd; the interface is built here.
 
-const PLAYGROUND_SCENE := "res://scenes/world/playground.tscn"
-const SHAFT_SHADER := preload("res://assets/shaders/light_shaft.gdshader")
-## Left to right on screen.
-const HERO_ORDER: PackedStringArray = ["Gardien", "Archer", "Barde"]
-## Serif faces tried in order for the titles (the first one installed is used).
+const HERO_SELECT_SCENE := "res://scenes/ui/hero_select.tscn"
+const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 const TITLE_FONTS: PackedStringArray = [
 	"Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", "Georgia", "serif"
 ]
+const ACCENT := Color(1.0, 0.72, 0.35)
+const BUTTON_SIZE := Vector2(300.0, 50.0)
 
-## Distance between two heroes (metres).
-@export var spacing: float = 2.2
-## Height of the light above the floor (metres) and its cone half angle (degrees).
-@export var light_height: float = 4.2
-@export var light_angle: float = 20.0
-@export var light_energy: float = 9.0
-@export var light_color: Color = Color(1.0, 0.9, 0.74)
-## Seconds for the light to come up on a hero, or fade from it.
-@export var fade_time: float = 0.35
-@export var name_color: Color = Color(0.98, 0.9, 0.7)
-@export var name_size: int = 64
+## Where the camera looks, its distance behind the plaza and how far it sways.
+@export var look_target: Vector3 = Vector3(0.0, 1.5, -2.0)
+@export var camera_height: float = 8.0
+@export var camera_distance: float = 24.0
+@export var sway_degrees: float = 14.0
+@export var sway_period: float = 40.0
 
-var _hovered := ""
-## Per hero: {"light": SpotLight3D, "shaft": ShaderMaterial, "motes": CPUParticles3D,
-## "label": Label, "spot": Node3D (feet), "weight": float}.
-var _stands: Dictionary = {}
+var _time := 0.0
+var _home: Control
+var _join: Control
+var _settings: Control
+var _address: LineEdit
+var _room: LineEdit
+var _player: LineEdit
+var _status: Label
+var _online_title: Label
+var _online_button: Button
+var _home_status: Label
+var _host_button: Button
+## True on the online page when it creates a room, false when it joins one.
+var _creating := true
 
 @onready var _camera: Camera3D = $Camera3D
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var title_font := _title_font()
+	# Coming back from a game: no session left open.
+	Game.leave_game()
+	_build_ui()
+	_sway(0.0)
+	Net.room_entered.connect(_on_room_entered)
+	Net.room_failed.connect(_on_room_failed)
+	_home_status.text = Net.notice
+	Net.notice = ""
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_sway(_time)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and not _home.visible:
+		_show(_home)
+		get_viewport().set_input_as_handled()
+
+
+## Name of the visible page: "home", "online" or "settings".
+func page() -> String:
+	if _join.visible:
+		return "online"
+	if _settings.visible:
+		return "settings"
+	return "home"
+
+
+## Creates (or joins, see _creating) the room on the server; the answer comes from
+## Net.room_entered or Net.room_failed.
+func submit() -> void:
+	var player_name := _player.text.strip_edges()
+	Settings.player_name = player_name if not player_name.is_empty() else "Joueur"
+	Settings.server_address = _address.text.strip_edges()
+	Settings.room_name = _room.text.strip_edges()
+	Settings.save_settings()
+	_set_status("Connexion à %s…" % Settings.server_address)
+	_online_button.disabled = true
+	if _creating:
+		Net.create_room(Settings.server_address, Settings.room_name, Settings.player_name)
+	else:
+		Net.join_room(Settings.server_address, Settings.room_name, Settings.player_name)
+
+
+func _sway(time: float) -> void:
+	var angle := deg_to_rad(sway_degrees) * sin(time * TAU / sway_period)
+	var offset := Vector3(sin(angle), 0.0, cos(angle)) * camera_distance
+	_camera.position = Vector3(look_target.x, camera_height, 2.0) + offset
+	_camera.look_at(look_target)
+
+
+func _on_room_entered(_room_name: String) -> void:
+	_go_to_hero_select()
+
+
+func _on_room_failed(message: String) -> void:
+	_online_button.disabled = false
+	_set_status(message)
+
+
+func _go_to_hero_select() -> void:
+	get_tree().change_scene_to_file(HERO_SELECT_SCENE)
+
+
+func _show(page_control: Control) -> void:
+	for control in [_home, _join, _settings]:
+		(control as Control).visible = control == page_control
+	if page_control == _home:
+		Settings.save_settings()
+		_home_status.text = ""
+		_host_button.grab_focus()
+	elif page_control == _join:
+		_set_status("")
+		_room.grab_focus()
+
+
+func _set_status(text: String) -> void:
+	_status.text = text
+
+
+func _build_ui() -> void:
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(root)
-	var columns := HBoxContainer.new()
-	columns.set_anchors_preset(Control.PRESET_FULL_RECT)
-	columns.add_theme_constant_override("separation", 0)
-	root.add_child(columns)
 
-	for i in HERO_ORDER.size():
-		var hero_name := HERO_ORDER[i]
-		var x := (i - (HERO_ORDER.size() - 1) * 0.5) * spacing
-		_stands[hero_name] = _build_stand(hero_name, Vector3(x, 0.0, 0.0))
-		columns.add_child(_build_column(hero_name))
-		var label := _make_label(hero_name, title_font, name_size, name_color)
-		label.modulate.a = 0.0
-		root.add_child(label)
-		_stands[hero_name]["label"] = label
+	# Soft dark band on the left so the text reads over the bright camp.
+	var band := TextureRect.new()
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray(
+		[Color(0.02, 0.03, 0.02, 0.78), Color(0.02, 0.03, 0.02, 0.0)]
+	)
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.0, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	band.texture = texture
+	band.set_anchors_preset(Control.PRESET_FULL_RECT)
+	band.anchor_right = 0.5
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
 
-	var title := _make_label("Heart of Gaïa", title_font, 40, Color(0.75, 0.72, 0.62, 0.8))
-	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
-	title.position.y = 48.0
-	root.add_child(title)
-	var hint := _make_label("Choisis ton esprit", title_font, 22, Color(0.6, 0.6, 0.55, 0.7))
-	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE)
-	hint.position.y -= 48.0
-	root.add_child(hint)
-
-
-func _process(delta: float) -> void:
-	var step := delta / maxf(fade_time, 0.01)
-	for hero_name in _stands:
-		var stand: Dictionary = _stands[hero_name]
-		var target := 1.0 if hero_name == _hovered else 0.0
-		var weight := move_toward(stand["weight"], target, step)
-		stand["weight"] = weight
-		var eased := smoothstep(0.0, 1.0, weight)
-		(stand["light"] as SpotLight3D).light_energy = light_energy * eased
-		(stand["shaft"] as ShaderMaterial).set_shader_parameter("intensity", eased)
-		var motes := stand["motes"] as CPUParticles3D
-		motes.emitting = weight > 0.0
-		motes.color = Color(1.0, 0.92, 0.75, eased)
-		var label := stand["label"] as Label
-		label.modulate.a = eased
-		# Under the hero's feet, rising a little as it appears.
-		var feet := _camera.unproject_position((stand["spot"] as Node3D).global_position)
-		label.position = feet + Vector2(-label.size.x * 0.5, 12.0 + 10.0 * (1.0 - eased))
+	_home = _build_home()
+	_join = _build_online()
+	_settings = _build_settings()
+	for page_control in [_home, _join, _settings]:
+		root.add_child(page_control)
+	_show(_home)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Arrows before anything is hovered: start from the middle hero.
-	var arrow := event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")
-	if _hovered.is_empty() and arrow:
-		hover(HERO_ORDER[floori(HERO_ORDER.size() * 0.5)])
-		get_viewport().set_input_as_handled()
+func _build_home() -> Control:
+	var page_root := MarginContainer.new()
+	page_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page_root.add_theme_constant_override("margin_left", 110)
+	page_root.add_theme_constant_override("margin_top", 110)
+	page_root.add_theme_constant_override("margin_bottom", 90)
+	page_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_root.add_child(column)
+
+	var title := _title_label("Heart of Gaïa", 76, Color(0.98, 0.92, 0.76))
+	column.add_child(title)
+	var subtitle := _title_label("Jeu de rythme coopératif", 24, Color(0.82, 0.8, 0.7, 0.9))
+	column.add_child(subtitle)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0.0, 36.0)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(spacer)
+
+	_host_button = _button("Héberger une partie")
+	_host_button.pressed.connect(_open_online.bind(true))
+	column.add_child(_host_button)
+	var join_button := _button("Rejoindre une partie")
+	join_button.pressed.connect(_open_online.bind(false))
+	column.add_child(join_button)
+	var settings_button := _button("Paramètres")
+	settings_button.pressed.connect(func() -> void: _show(_settings))
+	column.add_child(settings_button)
+	var quit_button := _button("Quitter")
+	quit_button.pressed.connect(func() -> void: get_tree().quit())
+	column.add_child(quit_button)
+	_home_status = Label.new()
+	_home_status.add_theme_color_override("font_color", ACCENT)
+	column.add_child(_home_status)
+	return page_root
 
 
-## Lights hero_name (one of HERO_ORDER) and focuses its column.
-func hover(hero_name: String) -> void:
-	if not _stands.has(hero_name):
-		return
-	_hovered = hero_name
-	var column := _stands[hero_name].get("column") as Control
-	if column != null and not column.has_focus():
-		column.grab_focus()
+func _build_online() -> Control:
+	var card := _card("Partie en ligne")
+	var column := card.get_meta("column") as VBoxContainer
+	_online_title = (column.get_child(0) as Label)
+	_player = _field(column, "Ton nom", Settings.player_name, Net.MAX_NAME_LENGTH)
+	_address = _field(
+		column,
+		"Serveur (adresse IP ou nom, port %d)" % Net.DEFAULT_PORT,
+		Settings.server_address,
+		64
+	)
+	_room = _field(
+		column,
+		"Nom de la salle (%d joueurs au plus)" % Net.MAX_PLAYERS,
+		Settings.room_name,
+		Net.MAX_ROOM_LENGTH
+	)
+	for field in [_player, _address, _room]:
+		(field as LineEdit).text_submitted.connect(func(_text: String) -> void: submit())
+	_status = Label.new()
+	_status.add_theme_color_override("font_color", ACCENT)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size = Vector2(380.0, 44.0)
+	column.add_child(_status)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 12)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(buttons)
+	var back := _small_button("Retour")
+	back.pressed.connect(func() -> void: _show(_home))
+	buttons.add_child(back)
+	_online_button = _small_button("Créer la salle")
+	_online_button.pressed.connect(submit)
+	buttons.add_child(_online_button)
+	return card
 
 
-func hovered_hero() -> String:
-	return _hovered
+## Opens the online page to create a room (true) or to join one (false).
+func _open_online(creating: bool) -> void:
+	_creating = creating
+	_online_title.text = "Héberger une partie" if creating else "Rejoindre une partie"
+	_online_button.text = "Créer la salle" if creating else "Rejoindre"
+	_online_button.disabled = false
+	_show(_join)
 
 
-## Light level of a hero, 0 (in the dark) to 1 (lit).
-func light_weight(hero_name: String) -> float:
-	return float(_stands[hero_name]["weight"]) if _stands.has(hero_name) else 0.0
+## A captioned text field added to column.
+func _field(column: VBoxContainer, caption: String, text: String, max_length: int) -> LineEdit:
+	var hint := Label.new()
+	hint.text = caption
+	column.add_child(hint)
+	var edit := LineEdit.new()
+	edit.text = text
+	edit.max_length = max_length
+	edit.custom_minimum_size = Vector2(380.0, 40.0)
+	column.add_child(edit)
+	return edit
 
 
-func _select(hero_name: String) -> void:
-	Game.selected_hero = hero_name
-	get_tree().change_scene_to_file(PLAYGROUND_SCENE)
+func _build_settings() -> Control:
+	var card := _card("Paramètres")
+	var column := card.get_meta("column") as VBoxContainer
+	column.add_child(SettingsPanel.new())
+	var back := _small_button("Retour")
+	back.pressed.connect(func() -> void: _show(_home))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(back)
+	return card
 
 
-## The hero facing the camera, its light from above, the beam and the motes.
-func _build_stand(hero_name: String, at: Vector3) -> Dictionary:
-	var stand := Node3D.new()
-	stand.name = hero_name
-	stand.position = at
-	add_child(stand)
-	var hero := (load(Game.HERO_SCENES[hero_name]) as PackedScene).instantiate() as Node3D
-	hero.rotation.y = PI  # The heroes face -Z; the camera looks from +Z.
-	stand.add_child(hero)
-
-	var light := SpotLight3D.new()
-	light.position = Vector3(0.0, light_height, 0.25)
-	light.rotation.x = -PI / 2.0
-	light.spot_angle = light_angle
-	light.spot_angle_attenuation = 0.6
-	light.spot_range = light_height + 2.0
-	light.light_color = light_color
-	light.light_energy = 0.0
-	light.shadow_enabled = true
-	stand.add_child(light)
-
-	var shaft_material := ShaderMaterial.new()
-	shaft_material.shader = SHAFT_SHADER
-	shaft_material.set_shader_parameter("tint", light_color)
-	shaft_material.set_shader_parameter("half_height", light_height * 0.5)
-	shaft_material.set_shader_parameter("intensity", 0.0)
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.12
-	cone.bottom_radius = light_height * tan(deg_to_rad(light_angle)) * 0.85
-	cone.height = light_height
-	cone.cap_top = false
-	cone.cap_bottom = false
-	cone.radial_segments = 32
-	cone.rings = 1
-	var shaft := MeshInstance3D.new()
-	shaft.mesh = cone
-	shaft.material_override = shaft_material
-	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shaft.position = Vector3(0.0, light_height * 0.5, 0.25)
-	stand.add_child(shaft)
-
-	var motes := _make_motes()
-	motes.position = Vector3(0.0, light_height * 0.45, 0.25)
-	stand.add_child(motes)
-
-	var spot := Node3D.new()
-	spot.position = Vector3(0.0, 0.0, 0.55)
-	stand.add_child(spot)
-	return {"light": light, "shaft": shaft_material, "motes": motes, "spot": spot, "weight": 0.0}
+## Centred card with a title over a dimmed screen; its content goes in the VBoxContainer
+## kept in the metadata "column".
+func _card(title_text: String) -> Control:
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.0, 0.45)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(shade)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", SettingsPanel.card_style())
+	panel.custom_minimum_size = Vector2(560.0, 0.0)
+	centre.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", ACCENT)
+	column.add_child(title)
+	var wrapper := Control.new()
+	wrapper.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrapper.add_child(holder)
+	wrapper.add_child(centre)
+	wrapper.set_meta("column", column)
+	return wrapper
 
 
-## Dust floating slowly in the beam.
-func _make_motes() -> CPUParticles3D:
-	var motes := CPUParticles3D.new()
-	motes.emitting = false
-	motes.amount = 28
-	motes.lifetime = 4.0
-	motes.preprocess = 4.0
-	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	motes.emission_box_extents = Vector3(0.6, light_height * 0.45, 0.6)
-	motes.direction = Vector3.UP
-	motes.spread = 180.0
-	motes.gravity = Vector3(0.0, -0.03, 0.0)
-	motes.initial_velocity_min = 0.02
-	motes.initial_velocity_max = 0.08
-	motes.scale_amount_min = 0.5
-	motes.scale_amount_max = 1.0
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	ramp.add_point(0.5, Color(1.0, 1.0, 1.0, 0.8))
-	motes.color_ramp = ramp
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.016, 0.016)
-	quad.material = material
-	motes.mesh = quad
-	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return motes
+func _button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = BUTTON_SIZE
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 22)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return button
 
 
-## Invisible full-height button over the hero's third of the screen.
-func _build_column(hero_name: String) -> Button:
-	var column := Button.new()
-	column.name = hero_name
-	column.flat = true
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.focus_mode = Control.FOCUS_ALL
-	for style in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
-		column.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	column.mouse_entered.connect(func() -> void: hover(hero_name))
-	column.focus_entered.connect(func() -> void: hover(hero_name))
-	column.pressed.connect(_select.bind(hero_name))
-	_stands[hero_name]["column"] = column
-	return column
+func _small_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(150.0, 40.0)
+	return button
 
 
-func _title_font() -> Font:
+func _title_label(text: String, size: int, color: Color) -> Label:
 	var system := SystemFont.new()
 	system.font_names = TITLE_FONTS
 	system.font_weight = 600
 	var font := FontVariation.new()
 	font.base_font = system
-	font.spacing_glyph = 6
-	return font
-
-
-## Centred title text: pale, thin dark outline, warm halo.
-static func _make_label(text: String, font: Font, size: int, color: Color) -> Label:
-	var settings := LabelSettings.new()
-	settings.font = font
-	settings.font_size = size
-	settings.font_color = color
-	settings.outline_size = maxi(2, roundi(size / 24.0))
-	settings.outline_color = Color(0.05, 0.04, 0.02, 0.9)
-	settings.shadow_size = roundi(size / 4.0)
-	settings.shadow_color = Color(1.0, 0.72, 0.35, 0.18)
-	settings.shadow_offset = Vector2.ZERO
+	font.spacing_glyph = 4
+	var label_settings := LabelSettings.new()
+	label_settings.font = font
+	label_settings.font_size = size
+	label_settings.font_color = color
+	label_settings.outline_size = maxi(3, roundi(size / 16.0))
+	label_settings.outline_color = Color(0.05, 0.04, 0.02, 0.9)
+	label_settings.shadow_size = roundi(size / 5.0)
+	label_settings.shadow_color = Color(1.0, 0.72, 0.35, 0.22)
+	label_settings.shadow_offset = Vector2.ZERO
 	var label := Label.new()
 	label.text = text
-	label.label_settings = settings
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.label_settings = label_settings
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.reset_size()
 	return label

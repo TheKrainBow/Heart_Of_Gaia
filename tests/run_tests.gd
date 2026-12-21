@@ -36,7 +36,14 @@ const AIR_RING := preload("res://scripts/vfx/air_ring.gd")
 const SPIN_STREAKS := preload("res://scripts/vfx/spin_streaks.gd")
 const SPEED_LINES := preload("res://scripts/vfx/speed_lines.gd")
 const ARROW := preload("res://scripts/combat/arrow.gd")
+const SOUND_BANK := preload("res://scripts/audio/sound_bank.gd")
+const SOUND_FILES := preload("res://scripts/audio/sound_files.gd")
 const PLAYGROUND := "res://scenes/world/playground.tscn"
+const FOREST := "res://scenes/world/forest.tscn"
+const VILLAGE := "res://scenes/world/village.tscn"
+const HERO_SELECT := "res://scenes/ui/hero_select.tscn"
+## Invisible walls of the forest, from its centre (m).
+const FOREST_WALKABLE_HALF_SIZE := 78.5
 const MIN_BONES := 19
 ## The archer has one bone more than the model: the bow string, added at import.
 const MAX_BONES := 21
@@ -58,6 +65,15 @@ func _initialize() -> void:
 	await _check_player_moves()
 	await _check_arrows()
 	await _check_play_scenes()
+	await _check_forest()
+	await _check_village()
+	await _check_settings_and_audio()
+	await _check_net()
+	# Let go of the sounds still playing, or quitting reports leaked streams.
+	for player in root.get_node("Audio").get_children():
+		(player as AudioStreamPlayer).stop()
+		(player as AudioStreamPlayer).stream = null
+	await _wait(0.3)
 	if _failures == 0:
 		print("ALL TESTS PASSED")
 		quit(0)
@@ -69,9 +85,23 @@ func _initialize() -> void:
 ## Start screen, playground and player: they load, and the player gets the chosen hero.
 func _check_play_scenes() -> void:
 	print("Play scenes")
-	var menu := load("res://scenes/ui/main_menu.tscn") as PackedScene
+	var menu := load(HERO_SELECT) as PackedScene
 	var menu_instance: Node = menu.instantiate() if menu != null else null
-	_check(menu_instance != null, "main menu scene instantiates")
+	var title := load("res://scenes/ui/main_menu.tscn") as PackedScene
+	var title_instance: Node = title.instantiate() if title != null else null
+	_check(title_instance != null, "main menu scene instantiates")
+	if title_instance != null:
+		root.add_child(title_instance)
+		await process_frame
+		await process_frame
+		_check(title_instance.page() == "home", "main menu: opens on the home page")
+		title_instance._show(title_instance._settings)
+		_check(title_instance.page() == "settings", "main menu: settings page opens")
+		title_instance._show(title_instance._join)
+		_check(title_instance.page() == "online", "main menu: online page opens")
+		root.remove_child(title_instance)
+		title_instance.free()
+	_check(menu_instance != null, "hero select scene instantiates")
 	if menu_instance != null:
 		root.add_child(menu_instance)
 		await process_frame
@@ -79,21 +109,26 @@ func _check_play_scenes() -> void:
 		var all_dark := true
 		for hero_name in ["Gardien", "Archer", "Barde"]:
 			all_dark = all_dark and menu_instance.light_weight(hero_name) == 0.0
-		_check(all_dark, "menu: every hero in the dark at first")
+		_check(all_dark, "hero select: no spotlight on any hero at first")
 		menu_instance.hover("Archer")
 		await _wait(0.6)
-		_check(menu_instance.hovered_hero() == "Archer", "menu: hovering picks the Archer")
-		_check(menu_instance.light_weight("Archer") > 0.99, "menu: hovered hero lit from above")
+		_check(menu_instance.hovered_hero() == "Archer", "hero select: hovering picks the Archer")
+		_check(
+			menu_instance.light_weight("Archer") > 0.99, "hero select: hovered hero lit from above"
+		)
 		_check(
 			(
 				menu_instance.light_weight("Gardien") == 0.0
 				and menu_instance.light_weight("Barde") == 0.0
 			),
-			"menu: the others stay in the dark"
+			"hero select: the others get no spotlight"
 		)
 		menu_instance.hover("Barde")
 		await _wait(0.6)
-		_check(menu_instance.light_weight("Archer") == 0.0, "menu: light leaves the previous hero")
+		_check(
+			menu_instance.light_weight("Archer") == 0.0,
+			"hero select: light leaves the previous hero"
+		)
 		root.remove_child(menu_instance)
 		menu_instance.free()
 
@@ -122,6 +157,239 @@ func _check_play_scenes() -> void:
 	root.remove_child(level)
 	level.free()
 	game.selected_hero = game.DEFAULT_HERO
+
+
+## Forest: the scatter fills it the same way every time, the landmarks stand inside
+## the walls, and the player lands on the floor.
+func _check_forest() -> void:
+	print("Forest")
+	var forest := load(FOREST) as PackedScene
+	_check(forest != null, "forest scene loads")
+	if forest == null:
+		return
+	var level := forest.instantiate()
+	root.add_child(level)
+	await process_frame
+	var scatter := level.get_node("ForestScatter")
+	var counts: Dictionary = scatter.counts()
+	_check(counts["trees"] > 200, "forest has trees (%d)" % counts["trees"])
+	_check(counts["props"] > 20, "forest has props (%d)" % counts["props"])
+	_check(counts["ground"] > 1500, "forest has ground cover (%d)" % counts["ground"])
+	scatter.regenerate()
+	_check(scatter.counts() == counts, "same seed, same forest")
+	var trees := level.find_child("Trees", true, false)
+	var tree_bodies := trees.find_children("*", "StaticBody3D", true, false).size()
+	_check(tree_bodies > 200, "trees have collisions (%d)" % tree_bodies)
+	var outside: Array[String] = []
+	for landmark: Node3D in level.get_node("Landmarks").get_children():
+		for node in landmark.find_children("*_LOD0_*", "MeshInstance3D", true, false):
+			var box := (
+				(node as MeshInstance3D).global_transform * (node as MeshInstance3D).get_aabb()
+			)
+			var far := box.position.abs().max(box.end.abs())
+			if maxf(far.x, far.z) > FOREST_WALKABLE_HALF_SIZE:
+				outside.append(String(landmark.name))
+				break
+	_check(outside.is_empty(), "landmarks stand inside the walls %s" % [outside])
+	var player := level.find_child("Player", true, false) as CharacterBody3D
+	await _wait(0.8)
+	var feet := player.global_position.y - 0.9
+	_check(absf(feet) < 0.05, "player lands on the forest floor (feet at %.2f m)" % feet)
+	root.remove_child(level)
+	level.free()
+
+
+## The LOD scale applied to a mesh by the Settings autoload (1 if it has not seen it yet).
+func _lod_scale_of(mesh: MeshInstance3D) -> float:
+	return root.get_node("Settings").lod_scale if mesh.has_meta(&"settings_lod_base") else 1.0
+
+
+func _check_settings_and_audio() -> void:
+	print("Settings and audio")
+	var settings := root.get_node("Settings")
+	var level := (load(FOREST) as PackedScene).instantiate()
+	root.add_child(level)
+	await process_frame
+	var sun := level.get_node("Sun") as DirectionalLight3D
+	_check(sun.shadow_enabled, "shadows on by default")
+	settings.shadows = false
+	settings.apply()
+	_check(not sun.shadow_enabled, "shadows setting turns the sun shadows off")
+	settings.shadows = true
+	settings.apply()
+	_check(sun.shadow_enabled, "shadows setting turns them back on")
+	var lod_meshes := level.find_children("*_LOD1_*", "MeshInstance3D", true, false)
+	_check(not lod_meshes.is_empty(), "forest has LOD1 meshes")
+	var mesh := lod_meshes[0] as MeshInstance3D
+	var before := mesh.visibility_range_begin
+	settings.lod_scale = settings.lod_scale * 2.0
+	settings.apply()
+	_check(
+		is_equal_approx(mesh.visibility_range_begin, before * 2.0),
+		"LOD distance setting scales ranges"
+	)
+	settings.lod_scale = settings.lod_scale / 2.0
+	settings.apply()
+	_check(
+		is_equal_approx(mesh.visibility_range_begin, before), "LOD distance setting restores ranges"
+	)
+	for bus_name in ["Effets", "Ambiance"]:
+		_check(AudioServer.get_bus_index(bus_name) >= 0, "audio bus %s exists" % bus_name)
+
+	var bank := SOUND_BANK.build_all()
+	for sound in [&"step", &"jump", &"land", &"air_jump", &"bow", &"block", &"drum_hit"]:
+		_check(bank.has(sound) and not bank[sound].is_empty(), "sound %s exists" % sound)
+	var files := SOUND_FILES.load_all()
+	for sound in [
+		&"step",
+		&"jump",
+		&"land",
+		&"air_jump",
+		&"bow",
+		&"nock",
+		&"arrow_impact",
+		&"block",
+		&"drum_hit"
+	]:
+		_check(files.has(sound), "recorded sound %s loads" % sound)
+	var starts_inside := true
+	for sound in files:
+		for variant in files[sound]:
+			var length: float = (variant["stream"] as AudioStream).get_length()
+			starts_inside = starts_inside and variant["start"] < length * 0.9
+	_check(starts_inside, "recorded sounds start before their end")
+	var loop := SOUND_BANK.drum_loop()
+	_check(
+		is_equal_approx(float(loop.loop_end) / loop.mix_rate, 60.0 / 65.0),
+		"background drum loop lasts one beat at 65 BPM"
+	)
+
+	# The player starts the drum; the pause menu pauses the game.
+	var conductor := root.get_node("Conductor")
+	_check(conductor.is_running(), "background drum plays in the forest")
+	var menu := level.find_child("PauseMenu", true, false)
+	if menu == null:
+		for child in level.find_child("Player", true, false).get_children():
+			if child is CanvasLayer and child.has_method("toggle"):
+				menu = child
+	_check(menu != null, "player has a pause menu")
+	if menu != null:
+		menu.toggle()
+		_check(paused and menu.is_open(), "Escape menu pauses the game")
+		menu.toggle()
+		_check(not paused and not menu.is_open(), "closing the menu resumes the game")
+	root.remove_child(level)
+	level.free()
+	_check(not conductor.is_running(), "background drum stops when the level ends")
+
+
+## Village: the hub of the runs. Pieces of the kit stand in it, dense forest around, and
+## an invisible ring keeps the player inside.
+func _check_village() -> void:
+	print("Village")
+	var packed := load(VILLAGE) as PackedScene
+	_check(packed != null, "village scene loads")
+	if packed == null:
+		return
+	var level := packed.instantiate()
+	root.add_child(level)
+	await process_frame
+	var landmarks := level.get_node("Landmarks")
+	var houses := landmarks.find_children("Cabane_*", "Node3D", false, false).size()
+	_check(houses >= 3, "village has houses (%d)" % houses)
+	_check(landmarks.get_node_or_null("Gate") != null, "village has the gate of the runs")
+	var fires := level.find_children("Fire", "Node3D", true, false).size()
+	_check(fires >= 5, "fire and lanterns give light (%d)" % fires)
+	var counts: Dictionary = level.get_node("ForestScatter").counts()
+	_check(counts["trees"] > 400, "dense forest around the village (%d trees)" % counts["trees"])
+	await physics_frame
+	await physics_frame
+	var space := (level as Node3D).get_world_3d().direct_space_state
+	for angle in [0.0, 1.3, 2.6, 3.9, 5.2]:
+		var direction := Vector3(sin(angle), 0.0, cos(angle))
+		var query := PhysicsRayQueryParameters3D.create(
+			Vector3(0.0, 1.0, 2.0), Vector3(0.0, 1.0, 2.0) + direction * 60.0
+		)
+		var hit := space.intersect_ray(query)
+		_check(
+			(
+				(not hit.is_empty())
+				and Vector3(hit["position"]).distance_to(Vector3(0.0, 1.0, 2.0)) < 45.0
+			),
+			"something blocks the way out of the village (direction %.1f)" % angle
+		)
+	var fence := landmarks.find_children("Palisade_*", "Node3D", false, false).size()
+	_check(fence > 50, "a palisade closes the whole circle (%d pieces)" % fence)
+	var wall_top := 0.0
+	for shape in landmarks.get_node("Bounds").get_children():
+		wall_top = maxf(
+			wall_top,
+			shape.position.y + ((shape as CollisionShape3D).shape as BoxShape3D).size.y * 0.5
+		)
+	_check(
+		wall_top >= 15.0, "invisible walls along the fence are too tall to jump (%.0f m)" % wall_top
+	)
+	var specials := level.get_tree().get_nodes_in_group(&"npc_special")
+	var special_ids: Array = specials.map(func(npc: Node) -> String: return npc.npc_id)
+	special_ids.sort()
+	_check(
+		special_ids == ["alchimiste", "forgeron", "mage", "tavernier"],
+		"the four workshops have their villager %s" % [special_ids]
+	)
+	var life := level.get_node("VillageLife")
+	var waited := 0.0
+	while not life.is_baked() and waited < 15.0:
+		await _wait(0.25)
+		waited += 0.25
+	_check(life.is_baked(), "the navigation mesh of the village is baked (%.1f s)" % waited)
+	_check(life.walkers().size() >= 8, "villagers walk around (%d)" % life.walkers().size())
+	var children: Array = life.walkers().filter(func(npc: Node) -> bool: return npc.kind == "child")
+	_check(not children.is_empty(), "children live in the village")
+	if not children.is_empty():
+		var anim: AnimationPlayer = children[0].find_child("AnimationPlayer", true, false)
+		_check(anim != null and anim.has_animation(&"Wave"), "children can wave (coucou)")
+		for clip in [&"Idle", &"Walk", &"Talk", &"Action"]:
+			_check(anim != null and anim.has_animation(clip), "villagers have the clip %s" % clip)
+	var last: Dictionary = {}
+	var travelled: Dictionary = {}
+	for npc in life.walkers():
+		last[npc] = npc.global_position
+		travelled[npc] = 0.0
+	for _step in 40:
+		await _wait(0.5)
+		for npc in life.walkers():
+			travelled[npc] += npc.global_position.distance_to(last[npc])
+			last[npc] = npc.global_position
+	var moved := 0
+	var busy := 0
+	for npc in life.walkers():
+		if travelled[npc] > 1.0:
+			moved += 1
+		if npc.is_chatting() or npc.state() == &"walk":
+			busy += 1
+	_check(moved >= 3, "villagers move around the village (%d moved)" % moved)
+	for npc in life.walkers():
+		_check(
+			Vector2(npc.global_position.x, npc.global_position.z).length() < 38.0,
+			"%s stays inside the fence" % npc.name
+		)
+	var grass := level.get_node("GrassField")
+	_check(grass.clump_count() > 3000, "grass grows everywhere (%d clumps)" % grass.clump_count())
+	var settings := root.get_node("Settings")
+	settings.terrain_quality = 0
+	settings.apply()
+	var low: int = grass.clump_count()
+	settings.terrain_quality = 2
+	settings.apply()
+	_check(
+		grass.clump_count() > low * 2,
+		"terrain quality changes the grass amount (%d to %d)" % [low, grass.clump_count()]
+	)
+	var player := level.find_child("Player", true, false) as CharacterBody3D
+	await _wait(0.8)
+	_check(absf(player.global_position.y - 0.9) < 0.05, "player lands in the village")
+	root.remove_child(level)
+	level.free()
 
 
 ## Instantiates a hero scene in the tree and waits until its AnimationTree runs.
@@ -517,8 +785,13 @@ func _check_hero(hero_name: String, path: String) -> void:
 			if String(mesh.name).contains(tag):
 				count += 1
 				_check(
-					mesh.visibility_range_end == LOD_END_METRES[lod],
-					"%s visibility_range_end is %s" % [mesh.name, LOD_END_METRES[lod]]
+					is_equal_approx(
+						mesh.visibility_range_end, LOD_END_METRES[lod] * _lod_scale_of(mesh)
+					),
+					(
+						"%s visibility_range_end is %s x the LOD scale"
+						% [mesh.name, LOD_END_METRES[lod]]
+					)
 				)
 		_check(count > 0, "LOD%d has meshes (found %d)" % [lod, count])
 
@@ -548,3 +821,55 @@ func _collect_lod_meshes(node: Node, into: Array[MeshInstance3D]) -> void:
 		into.append(node as MeshInstance3D)
 	for child in node.get_children():
 		_collect_lod_meshes(child, into)
+
+
+## Online lobby and the other players' puppets (no server: an offline peer stands in).
+func _check_net() -> void:
+	print("Net")
+	var net = root.get_node("Net")
+	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	net.room = "Test"
+	net.roster = [
+		{"id": 5, "name": "Alice", "hero": "Archer"},
+		{"id": 6, "name": "Bob", "hero": ""},
+	]
+	var lobby := (load(HERO_SELECT) as PackedScene).instantiate()
+	root.add_child(lobby)
+	await process_frame
+	_check(lobby._taken.get("Archer") == "Alice", "lobby: the Archer shows as taken by Alice")
+	_check(not lobby._taken.has("Barde"), "lobby: the Barde is free")
+	lobby.hover("Archer")
+	lobby._select("Archer")
+	await _wait(0.6)
+	_check(lobby.light_weight("Archer") < 0.5, "lobby: a taken hero is only dimly lit")
+	_check("Alice" in lobby._status_label.text, "lobby: choosing a taken hero says who has it")
+	net.roster = [{"id": 5, "name": "Alice", "hero": ""}]
+	net.roster_changed.emit()
+	_check(lobby._taken.is_empty(), "lobby: a hero is free again once its player leaves")
+	root.remove_child(lobby)
+	lobby.free()
+
+	var puppet := Node3D.new()
+	puppet.set_script(load("res://scripts/net/remote_player.gd"))
+	puppet.setup(5, "Alice", "Archer")
+	root.add_child(puppet)
+	await process_frame
+	puppet.apply_state(Vector3(2, 1, 3), Vector3(5, 0, 0), 1.0, 0.0, net.FLAG_ON_FLOOR)
+	await process_frame
+	await _wait(0.5)
+	_check(puppet.global_position.distance_to(Vector3(2.75, 1, 3)) < 1.0, "puppet: follows state")
+	_check(
+		absf(angle_difference(puppet.rotation.y, 1.0)) < 0.1, "puppet: faces the received direction"
+	)
+	_check(puppet.find_child("Skeleton3D", true, false) != null, "puppet: has its hero")
+	puppet.apply_event("air_jump", null)
+	puppet.apply_event("arrow", [Vector3(0, 1, 0), Vector3(0, 0, -10)])
+	await process_frame
+	root.remove_child(puppet)
+	puppet.free()
+	net.roster = [{"id": 5, "name": "Alice", "hero": "Archer"}]
+	_check(net.missing_heroes() == PackedStringArray(["Gardien"]), "net: a Gardien is missing")
+	net.roster.append({"id": 6, "name": "Bob", "hero": "Gardien"})
+	_check(net.missing_heroes().is_empty(), "net: Gardien and Archer make a game")
+	net.leave()
+	_check(not net.in_room(), "net: leaving closes the room")

@@ -5,6 +5,9 @@ extends "res://scripts/characters/hero_visual.gd"
 ## Right click only shows the reticle (the player handles it).
 ## TODO(lock-on): Shift while aiming locks the enemy under the reticle.
 
+## Emitted when the shield is planted and starts to protect.
+signal guard_raised
+
 ## Timings of the Parry animation, in seconds (used by the animation builder too).
 const PARRY_LENGTH := 0.7
 ## The shield covers the hero between these two times.
@@ -24,7 +27,10 @@ var _cooldown_left := 0.0
 func _process(delta: float) -> void:
 	super(delta)
 	if _parry_time >= 0.0:
+		var before := _parry_time
 		_parry_time += delta
+		if before < PARRY_GUARD_FROM and _parry_time >= PARRY_GUARD_FROM:
+			guard_raised.emit()
 		if _parry_time >= PARRY_LENGTH:
 			_parry_time = -1.0
 			_cooldown_left = parry_cooldown

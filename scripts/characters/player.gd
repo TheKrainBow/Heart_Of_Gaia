@@ -15,6 +15,10 @@ extends CharacterBody3D
 const AirRing := preload("res://scripts/vfx/air_ring.gd")
 const SpeedLines := preload("res://scripts/vfx/speed_lines.gd")
 const Arrow := preload("res://scripts/combat/arrow.gd")
+const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const NpcInteraction := preload("res://scripts/ui/npc_interaction.gd")
+const DebugOverlay := preload("res://scripts/ui/debug_overlay.gd")
+const RemotePlayers := preload("res://scripts/net/remote_players.gd")
 
 @export var walk_speed: float = 5.5
 @export var sprint_speed: float = 9.0
@@ -45,6 +49,16 @@ const Arrow := preload("res://scripts/combat/arrow.gd")
 @export var aim_turn_speed: float = 20.0
 @export var mouse_sensitivity: float = 0.003
 @export var respawn_height: float = -10.0
+
+## Distance between the spawn points of the players of a room (metres).
+@export var spawn_spacing: float = 1.8
+
+@export_group("Sound")
+## Ground distance between two footsteps (metres), walking and sprinting.
+@export var step_length: float = 2.1
+@export var sprint_step_length: float = 2.7
+## Fall speed (m/s) from which landing makes a sound.
+@export var landing_min_speed: float = 3.0
 
 @export_group("Camera")
 ## Height of the camera pivot above the body centre (which is 0.9 m above the feet).
@@ -104,6 +118,9 @@ var _step_offset := 0.0
 var _visual_base_y := 0.0
 ## Radius of the body capsule: how far past a ledge's edge the step-up probes.
 var _body_radius := 0.35
+## Ground distance walked since the last footstep, and the vertical speed before the move.
+var _step_travel := 0.0
+var _fall_speed := 0.0
 
 @onready var _visual_root: Node3D = $Visual
 @onready var _camera_pivot: Node3D = $CameraPivot
@@ -113,9 +130,14 @@ var _body_radius := 0.35
 
 
 func _ready() -> void:
+	if Net.in_room():
+		# Spread the players of the room around the spawn point.
+		global_position.x += (Net.my_slot() - 1) * spawn_spacing
 	_spawn_position = global_position
 	_yaw = rotation.y
 	_spring_arm.add_excluded_object(get_rid())
+	# Only the ground stops the camera (layer 4): decor between it and the hero fades out.
+	_spring_arm.collision_mask = 8
 	_spring_arm.position = Vector3(shoulder_offset, 0.0, 0.0)
 	_spring_arm.spring_length = camera_distance
 	_zoom_target = camera_distance
@@ -130,7 +152,18 @@ func _ready() -> void:
 	_load_hero()
 	_speed_lines = SpeedLines.new()
 	add_child(_speed_lines)
+	add_to_group(&"player")
+	add_child(PauseMenu.new())
+	add_child(NpcInteraction.new())
+	add_child(DebugOverlay.new())
+	if Net.in_room():
+		add_child(RemotePlayers.new())
+	Conductor.start()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _exit_tree() -> void:
+	Conductor.stop()
 
 
 func _load_hero() -> void:
@@ -142,6 +175,12 @@ func _load_hero() -> void:
 	_visual_root.add_child(_hero)
 	if _hero.has_signal("arrow_released"):
 		_hero.connect("arrow_released", func() -> void: _arrows_pending += 1)
+	if _hero.has_signal("arrow_nocked"):
+		_hero.connect("arrow_nocked", func() -> void: Audio.play(&"nock", -4.0))
+	if _hero.has_signal("drum_hit"):
+		_hero.connect("drum_hit", func() -> void: Audio.play(&"drum_hit"))
+	if _hero.has_signal("guard_raised"):
+		_hero.connect("guard_raised", func() -> void: Audio.play(&"block"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -167,10 +206,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button != null and button.pressed and not captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
-		return
-
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 
 	if event.is_action_pressed("jump"):
@@ -218,6 +253,7 @@ func _physics_process(delta: float) -> void:
 	if _jump_requested:
 		if is_on_floor():
 			velocity.y = jump_velocity
+			Audio.play(&"jump", -4.0)
 		elif _air_jumps_left > 0:
 			_air_jump(direction, speed)
 	_jump_requested = false
@@ -227,7 +263,7 @@ func _physics_process(delta: float) -> void:
 		_dash_direction = direction if direction.length() > 0.1 else -transform.basis.z
 		_dash_direction.y = 0.0
 		_dash_direction = _dash_direction.normalized()
-		_hero_call("play_one_shot", [&"Action"])
+		_one_shot(&"Action")
 	_dash_requested = false
 
 	if _dash_time_left > 0.0:
@@ -241,6 +277,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_air_move(direction, speed, delta)
 
+	_fall_speed = velocity.y
 	var was_on_floor := is_on_floor()
 	var height_before := global_position.y
 	var climbed := _step_up(delta)
@@ -253,7 +290,10 @@ func _physics_process(delta: float) -> void:
 		if drop < -0.08:
 			_step_offset -= drop
 	_update_facing(delta, direction.length() > 0.1)
+	_update_sounds(delta, was_on_floor, sprinting)
+	RenderingServer.global_shader_parameter_set(&"player_position", global_position)
 	_update_hero(sprinting)
+	_send_state(sprinting)
 
 	if global_position.y < respawn_height:
 		global_position = _spawn_position
@@ -295,6 +335,7 @@ func _update_facing(delta: float, steering: bool) -> void:
 func _air_jump(direction: Vector3, speed: float) -> void:
 	_air_jumps_left -= 1
 	_air_jumped = true
+	Audio.play(&"air_jump", -3.0)
 	var speeds := Vector2(0.0, air_jump_velocity)
 	if _hero != null and _hero.has_method("air_jump_speeds"):
 		speeds = _hero.air_jump_speeds()
@@ -385,6 +426,7 @@ func _update_hero(sprinting: bool) -> void:
 	if _air_jumped:
 		_air_jumped = false
 		_hero_call("air_jump", [])
+		Net.send_event("air_jump")
 		_speed_lines_flight = _hero != null and _hero.get("air_jump_speed_lines") == true
 		var ring := AirRing.new()
 		# Under the feet now (after this tick's move), then moving along with them.
@@ -400,12 +442,30 @@ func _update_hero(sprinting: bool) -> void:
 	if _primary_requested:
 		_primary_requested = false
 		_hero_call("primary_action", [])
+		Net.send_event("primary")
 	if _action_requested:
 		_action_requested = false
-		_hero_call("play_one_shot", [&"Action"])
+		_one_shot(&"Action")
 	if _hit_requested:
 		_hit_requested = false
-		_hero_call("play_one_shot", [&"Hit"])
+		_one_shot(&"Hit")
+
+
+## Footsteps while running on the ground, and the thud of a landing.
+func _update_sounds(delta: float, was_on_floor: bool, sprinting: bool) -> void:
+	if is_on_floor() and not was_on_floor and _fall_speed < -landing_min_speed:
+		Audio.play(&"land", clampf(-14.0 + absf(_fall_speed), -10.0, -2.0))
+		_step_travel = 0.0
+	var ground_speed := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or ground_speed < 0.5:
+		# The first step comes quickly after starting to move.
+		_step_travel = step_length * 0.6
+		return
+	_step_travel += ground_speed * delta
+	var stride := sprint_step_length if sprinting else step_length
+	if _step_travel >= stride:
+		_step_travel = fmod(_step_travel, stride)
+		Audio.play(&"step", -5.0 if sprinting else -9.0)
 
 
 ## Speed lines in the flight after a leap: around the body, a little ahead of it,
@@ -438,11 +498,37 @@ func _launch_arrow() -> void:
 	# A target behind the bow (a wall between camera and hero): shoot straight ahead.
 	if (target - origin).dot(forward) < 0.5:
 		target = origin + forward * arrow_range
+	Audio.play(&"bow", -2.0)
 	var arrow := Arrow.new()
 	arrow.exclude = [get_rid()]
 	arrow.velocity = Arrow.launch_velocity(origin, target, arrow_speed, arrow.gravity)
+	Net.send_event("arrow", [origin, arrow.velocity])
 	get_parent().add_child(arrow)
 	arrow.global_position = origin
+
+
+## Plays a full-body one-shot (Action, Hit) on the hero, here and on the other players' screens.
+func _one_shot(anim_name: StringName) -> void:
+	_hero_call("play_one_shot", [anim_name])
+	Net.send_event("one_shot", String(anim_name))
+
+
+## Tells the room where we are and how we move (Net sends at most 20 times a second).
+func _send_state(sprinting: bool) -> void:
+	if not Net.in_room():
+		return
+	var horizontal := Vector2(velocity.x, velocity.z)
+	var forward := -global_transform.basis.z
+	var flags := 0
+	if sprinting:
+		flags |= Net.FLAG_SPRINTING
+	if _aiming:
+		flags |= Net.FLAG_AIMING
+	if _aiming and horizontal.dot(Vector2(forward.x, forward.z)) < -0.3 * horizontal.length():
+		flags |= Net.FLAG_BACKWARDS
+	if is_on_floor():
+		flags |= Net.FLAG_ON_FLOOR
+	Net.send_state(global_position, velocity, rotation.y, _pitch, flags)
 
 
 ## Move speed factor asked by the hero (1 when it has none).

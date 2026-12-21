@@ -1,0 +1,393 @@
+extends Node
+## Online play (autoload). One dedicated server (see server_main.gd) hosts any number
+## of named rooms of up to MAX_PLAYERS players; the same script runs on the server and
+## on the clients, so the RPCs line up.
+##
+## Client: create_room() / join_room() connect to the server and enter a room; the
+## room's roster (who is there, which hero each one took) arrives in `roster` and the
+## `roster_changed` signal. claim_hero() takes a hero (one player per hero); once it
+## is confirmed the player goes to the village, sends its state with send_state() and
+## its actions with send_event(); the others come back as `state_received` and
+## `event_received`.
+## Server: start_server() listens, the rooms live in memory and the server only relays:
+## each client moves its own hero, nothing is simulated here.
+
+## Someone entered or left the room, or took a hero.
+signal roster_changed
+## The server accepted create_room() / join_room().
+signal room_entered(room: String)
+## The connection or the room request failed; message is for the player.
+signal room_failed(message: String)
+## claim_hero() answered: the hero is ours, or someone else was faster.
+signal hero_claimed(hero: String)
+signal hero_refused(hero: String, message: String)
+## The connection to the server dropped while in a room.
+signal connection_lost
+signal state_received(
+	peer_id: int, position: Vector3, velocity: Vector3, yaw: float, pitch: float, flags: int
+)
+signal event_received(peer_id: int, kind: String, data: Variant)
+
+const DEFAULT_PORT := 7777
+const MAX_PLAYERS := 3
+const MAX_ROOMS := 20
+const MAX_NAME_LENGTH := 16
+const MAX_ROOM_LENGTH := 24
+const CONNECT_TIMEOUT := 8.0
+## Seconds between two state packets sent by a player.
+const SEND_INTERVAL := 0.05
+## Bits of the state flags.
+const FLAG_SPRINTING := 1
+const FLAG_AIMING := 2
+const FLAG_BACKWARDS := 4
+const FLAG_ON_FLOOR := 8
+## Heroes without which a game does not start (the minimum is two players).
+const REQUIRED_HEROES: PackedStringArray = ["Gardien", "Archer"]
+## Kinds of events a player can send (the server drops anything else).
+const EVENT_KINDS: PackedStringArray = ["air_jump", "primary", "one_shot", "arrow"]
+
+## True on the dedicated server.
+var is_server := false
+## Name of the room we are in ("" when not in one) and its roster, in join order:
+## [{"id": peer id, "name": player name, "hero": hero or "" while choosing}].
+var room := ""
+var roster: Array = []
+## Shown once on the main menu after the connection was lost.
+var notice := ""
+
+# Client.
+var _pending: Dictionary = {}
+var _connect_timer: SceneTreeTimer
+var _last_send := 0.0
+
+# Server: room key -> {"name": String, "players": Array[int]}, and peer id ->
+# {"name": String, "hero": String, "room": String (key)}.
+var _rooms: Dictionary = {}
+var _players: Dictionary = {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+
+
+# --- Client ---------------------------------------------------------------------
+
+
+## Connects to address and creates the room (fails if the name is taken).
+func create_room(address: String, room_name: String, player_name: String) -> void:
+	_request(address, room_name, player_name, true)
+
+
+## Connects to address and joins the room (fails if it does not exist or is full).
+func join_room(address: String, room_name: String, player_name: String) -> void:
+	_request(address, room_name, player_name, false)
+
+
+## Leaves the room and closes the connection (no effect when not connected).
+func leave() -> void:
+	_connect_timer = null
+	_pending = {}
+	room = ""
+	roster = []
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
+	is_server = false
+	_rooms.clear()
+	_players.clear()
+
+
+func in_room() -> bool:
+	return not room.is_empty() and multiplayer.multiplayer_peer != null
+
+
+func my_id() -> int:
+	return multiplayer.get_unique_id() if multiplayer.multiplayer_peer != null else 0
+
+
+## Position of the local player in the roster (0 for the first to join): used to
+## spread the players around the village spawn.
+func my_slot() -> int:
+	for i in roster.size():
+		if int(roster[i]["id"]) == my_id():
+			return i
+	return 0
+
+
+## Heroes a game needs and nobody has taken yet: it takes at least a Gardien and an Archer.
+func missing_heroes() -> PackedStringArray:
+	var missing: PackedStringArray = []
+	for hero_name in REQUIRED_HEROES:
+		if hero_owner(hero_name).is_empty():
+			missing.append(hero_name)
+	return missing
+
+
+## Name of the player who took hero_name, or "" if it is free.
+func hero_owner(hero_name: String) -> String:
+	for entry: Dictionary in roster:
+		if entry["hero"] == hero_name:
+			return entry["name"]
+	return ""
+
+
+## Asks for hero_name; the answer is hero_claimed or hero_refused.
+func claim_hero(hero_name: String) -> void:
+	if in_room():
+		_srv_claim.rpc_id(1, hero_name)
+
+
+## Sends our state, at most SEND_INTERVAL apart (call it as often as you like).
+func send_state(position: Vector3, velocity: Vector3, yaw: float, pitch: float, flags: int) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if not in_room() or now - _last_send < SEND_INTERVAL:
+		return
+	_last_send = now
+	_srv_state.rpc_id(1, position, velocity, yaw, pitch, flags)
+
+
+## Tells the other players of the room about an action (see EVENT_KINDS).
+func send_event(kind: String, data: Variant = null) -> void:
+	if in_room():
+		_srv_event.rpc_id(1, kind, data)
+
+
+func _request(address: String, room_name: String, player_name: String, create: bool) -> void:
+	leave()
+	address = address.strip_edges()
+	room_name = room_name.strip_edges()
+	if address.is_empty() or room_name.is_empty():
+		room_failed.emit("Entre l'adresse du serveur et le nom de la salle.")
+		return
+	var host := address
+	var port := DEFAULT_PORT
+	if address.contains(":") and address.count(":") == 1:
+		var parts := address.split(":")
+		host = parts[0]
+		port = int(parts[1])
+	var peer := ENetMultiplayerPeer.new()
+	if peer.create_client(host, port) != OK:
+		room_failed.emit("Adresse invalide.")
+		return
+	multiplayer.multiplayer_peer = peer
+	_pending = {"room": room_name, "name": player_name, "create": create}
+	var timer := get_tree().create_timer(CONNECT_TIMEOUT)
+	_connect_timer = timer
+	timer.timeout.connect(
+		func() -> void:
+			if _connect_timer == timer:
+				_on_connection_failed()
+	)
+
+
+func _on_connected() -> void:
+	_connect_timer = null
+	if _pending.is_empty():
+		return
+	_srv_enter.rpc_id(1, _pending["create"], _pending["room"], _pending["name"])
+
+
+func _on_connection_failed() -> void:
+	leave()
+	room_failed.emit("Connexion impossible. Vérifie l'adresse et que le serveur tourne.")
+
+
+func _on_server_disconnected() -> void:
+	var was_in_room := in_room()
+	leave()
+	if was_in_room:
+		notice = "Connexion au serveur perdue."
+		connection_lost.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cli_enter_result(ok: bool, message: String, room_name: String) -> void:
+	_pending = {}
+	if not ok:
+		leave()
+		room_failed.emit(message)
+		return
+	room = room_name
+	room_entered.emit(room_name)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cli_roster(new_roster: Array) -> void:
+	roster = new_roster
+	roster_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cli_claim_result(ok: bool, hero_name: String, message: String) -> void:
+	if ok:
+		hero_claimed.emit(hero_name)
+	else:
+		hero_refused.emit(hero_name, message)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func _cli_state(
+	peer_id: int, position: Vector3, velocity: Vector3, yaw: float, pitch: float, flags: int
+) -> void:
+	state_received.emit(peer_id, position, velocity, yaw, pitch, flags)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _cli_event(peer_id: int, kind: String, data: Variant) -> void:
+	event_received.emit(peer_id, kind, data)
+
+
+# --- Server ---------------------------------------------------------------------
+
+
+## Listens on port. Returns OK, or the error of the server.
+func start_server(port: int = DEFAULT_PORT) -> Error:
+	leave()
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_server(port, MAX_PLAYERS * MAX_ROOMS)
+	if error != OK:
+		return error
+	multiplayer.multiplayer_peer = peer
+	is_server = true
+	_log("listening on port %d" % port)
+	return OK
+
+
+## Room keys currently open, with their player count (for tests and logs).
+func room_summary() -> Dictionary:
+	var summary := {}
+	for key: String in _rooms:
+		summary[_rooms[key]["name"]] = (_rooms[key]["players"] as Array).size()
+	return summary
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _srv_enter(create: bool, room_name: String, player_name: String) -> void:
+	if not is_server:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if _players.has(id):
+		return
+	room_name = room_name.strip_edges().left(MAX_ROOM_LENGTH)
+	player_name = player_name.strip_edges().left(MAX_NAME_LENGTH)
+	if player_name.is_empty():
+		player_name = "Joueur"
+	var key := room_name.to_lower()
+	var problem := _enter_problem(create, key)
+	if not problem.is_empty():
+		_cli_enter_result.rpc_id(id, false, problem, "")
+		return
+	if create:
+		_rooms[key] = {"name": room_name, "players": []}
+	var entry: Dictionary = _rooms[key]
+	(entry["players"] as Array).append(id)
+	_players[id] = {"name": player_name, "hero": "", "room": key}
+	_log(
+		"%s (%d) %s room '%s'" % [player_name, id, "created" if create else "joined", entry["name"]]
+	)
+	_cli_enter_result.rpc_id(id, true, "", entry["name"])
+	_broadcast_roster(key)
+
+
+## Why the room key cannot be created / joined ("" if it can).
+func _enter_problem(create: bool, key: String) -> String:
+	if key.is_empty():
+		return "Nom de salle vide."
+	if create:
+		if _rooms.has(key):
+			return "Une salle porte déjà ce nom."
+		return "Le serveur est plein." if _rooms.size() >= MAX_ROOMS else ""
+	if not _rooms.has(key):
+		return "Aucune salle ne porte ce nom."
+	if (_rooms[key]["players"] as Array).size() >= MAX_PLAYERS:
+		return "La salle est pleine (%d joueurs)." % MAX_PLAYERS
+	return ""
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _srv_claim(hero_name: String) -> void:
+	if not is_server:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not _players.has(id):
+		return
+	var player: Dictionary = _players[id]
+	if not hero_name in Game.HERO_SCENES:
+		_cli_claim_result.rpc_id(id, false, hero_name, "Héros inconnu.")
+		return
+	if player["hero"] != "":
+		_cli_claim_result.rpc_id(id, false, hero_name, "Tu as déjà choisi ton héros.")
+		return
+	for other_id: int in _rooms[player["room"]]["players"]:
+		var other: Dictionary = _players[other_id]
+		if other["hero"] == hero_name:
+			_cli_claim_result.rpc_id(
+				id, false, hero_name, "%s a déjà pris ce héros." % other["name"]
+			)
+			return
+	player["hero"] = hero_name
+	_log("%s (%d) took %s" % [player["name"], id, hero_name])
+	_cli_claim_result.rpc_id(id, true, hero_name, "")
+	_broadcast_roster(player["room"])
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func _srv_state(position: Vector3, velocity: Vector3, yaw: float, pitch: float, flags: int) -> void:
+	if not is_server:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not _players.has(id) or _players[id]["hero"] == "":
+		return
+	for other_id in _others(id):
+		_cli_state.rpc_id(other_id, id, position, velocity, yaw, pitch, flags)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _srv_event(kind: String, data: Variant) -> void:
+	if not is_server:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not _players.has(id) or not kind in EVENT_KINDS:
+		return
+	for other_id in _others(id):
+		_cli_event.rpc_id(other_id, id, kind, data)
+
+
+func _on_peer_disconnected(id: int) -> void:
+	if not is_server or not _players.has(id):
+		return
+	var player: Dictionary = _players[id]
+	var key: String = player["room"]
+	_log("%s (%d) left" % [player["name"], id])
+	_players.erase(id)
+	(_rooms[key]["players"] as Array).erase(id)
+	if (_rooms[key]["players"] as Array).is_empty():
+		_log("room '%s' closed" % _rooms[key]["name"])
+		_rooms.erase(key)
+	else:
+		_broadcast_roster(key)
+
+
+## Ids of the other players of the sender's room.
+func _others(id: int) -> Array:
+	var result: Array = []
+	for other_id: int in _rooms[_players[id]["room"]]["players"]:
+		if other_id != id:
+			result.append(other_id)
+	return result
+
+
+func _broadcast_roster(key: String) -> void:
+	var list: Array = []
+	for id: int in _rooms[key]["players"]:
+		list.append({"id": id, "name": _players[id]["name"], "hero": _players[id]["hero"]})
+	for id: int in _rooms[key]["players"]:
+		_cli_roster.rpc_id(id, list)
+
+
+func _log(text: String) -> void:
+	print("[%s] %s" % [Time.get_time_string_from_system(), text])

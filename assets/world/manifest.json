@@ -1,0 +1,3283 @@
+{
+ "kit": "Forêt de ronces",
+ "version": 1,
+ "unit": "m",
+ "up": "Y",
+ "materials": [
+  "Ecorce_ronces",
+  "Tissu",
+  "Feuillage",
+  "Pierre",
+  "Braise"
+ ],
+ "vertex_color_alpha": "poids de vent (0 = rigide, 1 = souple)",
+ "assets": [
+  {
+   "id": "Arbre_Ronce_Grand",
+   "label": "Grand arbre de ronces",
+   "category": "arbres",
+   "file": "Arbre_Ronce_Grand.glb",
+   "triangles": [
+    25860,
+    8112,
+    2060
+   ],
+   "size_m": [
+    7.9,
+    10.28,
+    7.99
+   ],
+   "bounds_min": [
+    -3.45,
+    -0.29,
+    -3.72
+   ],
+   "bounds_max": [
+    4.45,
+    9.99,
+    4.28
+   ],
+   "wind": 1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    36,
+    102
+   ],
+   "bytes": 1425332
+  },
+  {
+   "id": "Arbre_Ronce_Moyen",
+   "label": "Arbre de ronces moyen",
+   "category": "arbres",
+   "file": "Arbre_Ronce_Moyen.glb",
+   "triangles": [
+    10748,
+    3510,
+    1116
+   ],
+   "size_m": [
+    6.09,
+    6.49,
+    5.89
+   ],
+   "bounds_min": [
+    -3.34,
+    -0.25,
+    -2.92
+   ],
+   "bounds_max": [
+    2.75,
+    6.25,
+    2.97
+   ],
+   "wind": 1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    26,
+    74
+   ],
+   "bytes": 661156
+  },
+  {
+   "id": "Arbre_Ronce_Jeune",
+   "label": "Jeune arbre de ronces",
+   "category": "arbres",
+   "file": "Arbre_Ronce_Jeune.glb",
+   "triangles": [
+    4516,
+    1501,
+    516
+   ],
+   "size_m": [
+    2.97,
+    4.01,
+    4.18
+   ],
+   "bounds_min": [
+    -1.45,
+    -0.17,
+    -2.13
+   ],
+   "bounds_max": [
+    1.52,
+    3.84,
+    2.05
+   ],
+   "wind": 1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    17,
+    52
+   ],
+   "bytes": 281756
+  },
+  {
+   "id": "Arbre_Mort",
+   "label": "Arbre mort",
+   "category": "arbres",
+   "file": "Arbre_Mort.glb",
+   "triangles": [
+    8910,
+    3571,
+    1592
+   ],
+   "size_m": [
+    4.08,
+    6.61,
+    6.36
+   ],
+   "bounds_min": [
+    -2.63,
+    -0.29,
+    -2.49
+   ],
+   "bounds_max": [
+    1.44,
+    6.31,
+    3.87
+   ],
+   "wind": 0.25,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    29,
+    82
+   ],
+   "bytes": 542580
+  },
+  {
+   "id": "Arbre_Mort_Petit",
+   "label": "Petit arbre mort",
+   "category": "arbres",
+   "file": "Arbre_Mort_Petit.glb",
+   "triangles": [
+    4914,
+    1630,
+    830
+   ],
+   "size_m": [
+    2.5,
+    2.92,
+    2.5
+   ],
+   "bounds_min": [
+    -0.7,
+    -0.25,
+    -1.56
+   ],
+   "bounds_max": [
+    1.79,
+    2.67,
+    0.94
+   ],
+   "wind": 0.25,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    17,
+    51
+   ],
+   "bytes": 285088
+  },
+  {
+   "id": "Saule_Ronce",
+   "label": "Saule de ronces",
+   "category": "arbres",
+   "file": "Saule_Ronce.glb",
+   "triangles": [
+    17722,
+    5823,
+    1120
+   ],
+   "size_m": [
+    7.71,
+    7.21,
+    7.13
+   ],
+   "bounds_min": [
+    -4.15,
+    -1.36,
+    -3.71
+   ],
+   "bounds_max": [
+    3.56,
+    5.85,
+    3.42
+   ],
+   "wind": 1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    27,
+    78
+   ],
+   "bytes": 984436
+  },
+  {
+   "id": "Arbre_Gardien",
+   "label": "Arbre-gardien (monument)",
+   "category": "arbres",
+   "file": "Arbre_Gardien.glb",
+   "triangles": [
+    61981,
+    19661,
+    3664
+   ],
+   "size_m": [
+    14.46,
+    14.43,
+    17.87
+   ],
+   "bounds_min": [
+    -7.45,
+    -0.5,
+    -8.91
+   ],
+   "bounds_max": [
+    7.01,
+    13.93,
+    8.95
+   ],
+   "wind": 0.8,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    54,
+    150
+   ],
+   "bytes": 2967948
+  },
+  {
+   "id": "Rocher_S",
+   "label": "Petit rocher moussu",
+   "category": "rochers",
+   "file": "Rocher_S.glb",
+   "triangles": [
+    292,
+    124,
+    80
+   ],
+   "size_m": [
+    0.91,
+    0.5,
+    0.88
+   ],
+   "bounds_min": [
+    -0.41,
+    -0.02,
+    -0.41
+   ],
+   "bounds_max": [
+    0.5,
+    0.48,
+    0.47
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 27040
+  },
+  {
+   "id": "Rocher_M",
+   "label": "Rocher moyen",
+   "category": "rochers",
+   "file": "Rocher_M.glb",
+   "triangles": [
+    1394,
+    819,
+    174
+   ],
+   "size_m": [
+    2.44,
+    1.58,
+    1.82
+   ],
+   "bounds_min": [
+    -1.09,
+    -0.1,
+    -0.75
+   ],
+   "bounds_max": [
+    1.34,
+    1.48,
+    1.07
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    33
+   ],
+   "bytes": 117144
+  },
+  {
+   "id": "Rocher_L",
+   "label": "Grand rocher",
+   "category": "rochers",
+   "file": "Rocher_L.glb",
+   "triangles": [
+    3988,
+    2245,
+    518
+   ],
+   "size_m": [
+    6.08,
+    3.16,
+    4.17
+   ],
+   "bounds_min": [
+    -2.84,
+    -0.11,
+    -2.1
+   ],
+   "bounds_max": [
+    3.24,
+    3.05,
+    2.07
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    16,
+    49
+   ],
+   "bytes": 280736
+  },
+  {
+   "id": "Rocher_Plat",
+   "label": "Dalle rocheuse",
+   "category": "rochers",
+   "file": "Rocher_Plat.glb",
+   "triangles": [
+    1030,
+    540,
+    80
+   ],
+   "size_m": [
+    3.36,
+    0.61,
+    2.19
+   ],
+   "bounds_min": [
+    -1.87,
+    -0.06,
+    -1.2
+   ],
+   "bounds_max": [
+    1.48,
+    0.55,
+    0.99
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 64468
+  },
+  {
+   "id": "Eboulis",
+   "label": "Éboulis",
+   "category": "rochers",
+   "file": "Eboulis.glb",
+   "triangles": [
+    1372,
+    604,
+    560
+   ],
+   "size_m": [
+    2.58,
+    0.64,
+    2.36
+   ],
+   "bounds_min": [
+    -1.23,
+    -0.05,
+    -1.08
+   ],
+   "bounds_max": [
+    1.35,
+    0.59,
+    1.28
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 95860
+  },
+  {
+   "id": "Menhir",
+   "label": "Menhir",
+   "category": "rochers",
+   "file": "Menhir.glb",
+   "triangles": [
+    1230,
+    617,
+    116
+   ],
+   "size_m": [
+    1.06,
+    2.1,
+    1.53
+   ],
+   "bounds_min": [
+    -0.54,
+    -0.02,
+    -1.08
+   ],
+   "bounds_max": [
+    0.52,
+    2.08,
+    0.45
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    43
+   ],
+   "bytes": 82484
+  },
+  {
+   "id": "Menhir_Brise",
+   "label": "Menhir brisé",
+   "category": "rochers",
+   "file": "Menhir_Brise.glb",
+   "triangles": [
+    1100,
+    538,
+    160
+   ],
+   "size_m": [
+    1.84,
+    1.28,
+    1.2
+   ],
+   "bounds_min": [
+    -0.46,
+    -0.09,
+    -0.27
+   ],
+   "bounds_max": [
+    1.37,
+    1.19,
+    0.93
+   ],
+   "wind": 0,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    12,
+    35
+   ],
+   "bytes": 74516
+  },
+  {
+   "id": "Arche_Pierre",
+   "label": "Arche de pierre",
+   "category": "rochers",
+   "file": "Arche_Pierre.glb",
+   "triangles": [
+    3750,
+    1953,
+    372
+   ],
+   "size_m": [
+    4.49,
+    2.92,
+    1.59
+   ],
+   "bounds_min": [
+    -2.25,
+    -0.08,
+    -0.52
+   ],
+   "bounds_max": [
+    2.24,
+    2.84,
+    1.07
+   ],
+   "wind": 0,
+   "collision_shapes": 3,
+   "lod_distances_m": [
+    16,
+    49
+   ],
+   "bytes": 244488
+  },
+  {
+   "id": "Cercle_Pierres",
+   "label": "Cercle de pierres",
+   "category": "rochers",
+   "file": "Cercle_Pierres.glb",
+   "triangles": [
+    2970,
+    1394,
+    720
+   ],
+   "size_m": [
+    8.53,
+    1.5,
+    8.52
+   ],
+   "bounds_min": [
+    -4.26,
+    -0.06,
+    -4.29
+   ],
+   "bounds_max": [
+    4.27,
+    1.43,
+    4.23
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    38
+   ],
+   "bytes": 181784
+  },
+  {
+   "id": "Dalles_Chemin",
+   "label": "Dalles de chemin",
+   "category": "rochers",
+   "file": "Dalles_Chemin.glb",
+   "triangles": [
+    1080,
+    480,
+    480
+   ],
+   "size_m": [
+    1.54,
+    0.16,
+    5.08
+   ],
+   "bounds_min": [
+    -0.75,
+    -0.02,
+    -2.55
+   ],
+   "bounds_max": [
+    0.79,
+    0.14,
+    2.53
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 69672
+  },
+  {
+   "id": "Tronc_Tombe",
+   "label": "Tronc tombé",
+   "category": "props",
+   "file": "Tronc_Tombe.glb",
+   "triangles": [
+    4768,
+    1496,
+    628
+   ],
+   "size_m": [
+    6.13,
+    1.49,
+    1.84
+   ],
+   "bounds_min": [
+    -2.68,
+    -0.12,
+    -0.92
+   ],
+   "bounds_max": [
+    3.44,
+    1.37,
+    0.92
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 247448
+  },
+  {
+   "id": "Tronc_Creux",
+   "label": "Tronc creux couché",
+   "category": "props",
+   "file": "Tronc_Creux.glb",
+   "triangles": [
+    4078,
+    1351,
+    474
+   ],
+   "size_m": [
+    5.15,
+    1.47,
+    1.42
+   ],
+   "bounds_min": [
+    -2.31,
+    -0.06,
+    -0.71
+   ],
+   "bounds_max": [
+    2.84,
+    1.41,
+    0.71
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    34
+   ],
+   "bytes": 213368
+  },
+  {
+   "id": "Tronc_Debout_Mort",
+   "label": "Chicot (tronc debout)",
+   "category": "props",
+   "file": "Tronc_Debout_Mort.glb",
+   "triangles": [
+    4636,
+    1608,
+    540
+   ],
+   "size_m": [
+    2.18,
+    6.21,
+    1.48
+   ],
+   "bounds_min": [
+    -1.06,
+    -0.18,
+    -0.7
+   ],
+   "bounds_max": [
+    1.12,
+    6.03,
+    0.78
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    22,
+    64
+   ],
+   "bytes": 248220
+  },
+  {
+   "id": "Souche_Grande",
+   "label": "Grande souche",
+   "category": "props",
+   "file": "Souche_Grande.glb",
+   "triangles": [
+    4680,
+    1571,
+    478
+   ],
+   "size_m": [
+    3.56,
+    1.67,
+    3.57
+   ],
+   "bounds_min": [
+    -1.77,
+    -0.4,
+    -1.85
+   ],
+   "bounds_max": [
+    1.79,
+    1.27,
+    1.72
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 244504
+  },
+  {
+   "id": "Souche_Petite",
+   "label": "Petite souche",
+   "category": "props",
+   "file": "Souche_Petite.glb",
+   "triangles": [
+    1667,
+    701,
+    390
+   ],
+   "size_m": [
+    1.7,
+    0.87,
+    1.77
+   ],
+   "bounds_min": [
+    -0.69,
+    -0.27,
+    -0.9
+   ],
+   "bounds_max": [
+    1.02,
+    0.6,
+    0.86
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 110972
+  },
+  {
+   "id": "Arche_Racines",
+   "label": "Arche de racines",
+   "category": "props",
+   "file": "Arche_Racines.glb",
+   "triangles": [
+    5422,
+    1474,
+    192
+   ],
+   "size_m": [
+    5.59,
+    3.43,
+    1.37
+   ],
+   "bounds_min": [
+    -2.78,
+    -0.21,
+    -0.67
+   ],
+   "bounds_max": [
+    2.81,
+    3.22,
+    0.7
+   ],
+   "wind": 0,
+   "collision_shapes": 3,
+   "lod_distances_m": [
+    16,
+    48
+   ],
+   "bytes": 272480
+  },
+  {
+   "id": "Brindilles",
+   "label": "Tas de branches",
+   "category": "props",
+   "file": "Brindilles.glb",
+   "triangles": [
+    642,
+    300,
+    252
+   ],
+   "size_m": [
+    1.18,
+    0.23,
+    1.16
+   ],
+   "bounds_min": [
+    -0.56,
+    0.01,
+    -0.65
+   ],
+   "bounds_max": [
+    0.62,
+    0.24,
+    0.5
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 53688
+  },
+  {
+   "id": "Buisson_Ronce_G",
+   "label": "Grand buisson de ronces",
+   "category": "props",
+   "file": "Buisson_Ronce_G.glb",
+   "triangles": [
+    8082,
+    4487,
+    1248
+   ],
+   "size_m": [
+    4.33,
+    2.06,
+    4.34
+   ],
+   "bounds_min": [
+    -2.17,
+    -0.01,
+    -2.32
+   ],
+   "bounds_max": [
+    2.16,
+    2.04,
+    2.01
+   ],
+   "wind": 0.6,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    13,
+    40
+   ],
+   "bytes": 594596
+  },
+  {
+   "id": "Buisson_Ronce_P",
+   "label": "Petit buisson de ronces",
+   "category": "props",
+   "file": "Buisson_Ronce_P.glb",
+   "triangles": [
+    2514,
+    1786,
+    468
+   ],
+   "size_m": [
+    2.02,
+    1.01,
+    2.11
+   ],
+   "bounds_min": [
+    -1.03,
+    -0.04,
+    -1.02
+   ],
+   "bounds_max": [
+    0.99,
+    0.97,
+    1.09
+   ],
+   "wind": 0.6,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 226868
+  },
+  {
+   "id": "Ronces_Sol",
+   "label": "Ronces rampantes",
+   "category": "sol",
+   "file": "Ronces_Sol.glb",
+   "triangles": [
+    2596,
+    1804,
+    498
+   ],
+   "size_m": [
+    3.54,
+    0.6,
+    3.46
+   ],
+   "bounds_min": [
+    -1.71,
+    -0.02,
+    -1.82
+   ],
+   "bounds_max": [
+    1.82,
+    0.58,
+    1.64
+   ],
+   "wind": 0.4,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 235416
+  },
+  {
+   "id": "Haie_Epines",
+   "label": "Haie d’épines (4 m)",
+   "category": "props",
+   "file": "Haie_Epines.glb",
+   "triangles": [
+    7052,
+    3632,
+    1412
+   ],
+   "size_m": [
+    6.62,
+    1.96,
+    1.2
+   ],
+   "bounds_min": [
+    -3.45,
+    -0.03,
+    -0.63
+   ],
+   "bounds_max": [
+    3.17,
+    1.92,
+    0.57
+   ],
+   "wind": 0.5,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    35
+   ],
+   "bytes": 518360
+  },
+  {
+   "id": "Portail_Epines",
+   "label": "Portail d’épines",
+   "category": "props",
+   "file": "Portail_Epines.glb",
+   "triangles": [
+    5902,
+    1654,
+    414
+   ],
+   "size_m": [
+    4.19,
+    4.34,
+    0.8
+   ],
+   "bounds_min": [
+    -2.06,
+    -0.14,
+    -0.36
+   ],
+   "bounds_max": [
+    2.13,
+    4.2,
+    0.44
+   ],
+   "wind": 0.5,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    17,
+    51
+   ],
+   "bytes": 300504
+  },
+  {
+   "id": "Totem_Esprit",
+   "label": "Totem à tête-nid",
+   "category": "props",
+   "file": "Totem_Esprit.glb",
+   "triangles": [
+    9037,
+    2771,
+    822
+   ],
+   "size_m": [
+    1.82,
+    4.83,
+    1.82
+   ],
+   "bounds_min": [
+    -0.91,
+    -0.17,
+    -0.91
+   ],
+   "bounds_max": [
+    0.91,
+    4.66,
+    0.91
+   ],
+   "wind": 0.3,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    20,
+    59
+   ],
+   "bytes": 444804
+  },
+  {
+   "id": "Banniere",
+   "label": "Bannière en lambeaux",
+   "category": "props",
+   "file": "Banniere.glb",
+   "triangles": [
+    2388,
+    880,
+    282
+   ],
+   "size_m": [
+    1.9,
+    4.55,
+    0.53
+   ],
+   "bounds_min": [
+    -0.95,
+    -0.11,
+    -0.3
+   ],
+   "bounds_max": [
+    0.95,
+    4.44,
+    0.23
+   ],
+   "wind": 0.8,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    19,
+    56
+   ],
+   "bytes": 134412
+  },
+  {
+   "id": "Tambour_Pierre",
+   "label": "Tambour de rythme",
+   "category": "props",
+   "file": "Tambour_Pierre.glb",
+   "triangles": [
+    3038,
+    1384,
+    692
+   ],
+   "size_m": [
+    2.31,
+    2.12,
+    2.39
+   ],
+   "bounds_min": [
+    -1.02,
+    -0.41,
+    -1.25
+   ],
+   "bounds_max": [
+    1.29,
+    1.72,
+    1.14
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    36
+   ],
+   "bytes": 190000
+  },
+  {
+   "id": "Abri_Tissu",
+   "label": "Abri de tissu",
+   "category": "props",
+   "file": "Abri_Tissu.glb",
+   "triangles": [
+    5528,
+    1820,
+    690
+   ],
+   "size_m": [
+    4.04,
+    2.42,
+    2.38
+   ],
+   "bounds_min": [
+    -1.95,
+    -0.15,
+    -1.77
+   ],
+   "bounds_max": [
+    2.09,
+    2.27,
+    0.61
+   ],
+   "wind": 0.5,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    13,
+    41
+   ],
+   "bytes": 282788
+  },
+  {
+   "id": "Cloture_Branches",
+   "label": "Clôture de branches (3 m)",
+   "category": "props",
+   "file": "Cloture_Branches.glb",
+   "triangles": [
+    2487,
+    890,
+    357
+   ],
+   "size_m": [
+    3.23,
+    1.59,
+    0.34
+   ],
+   "bounds_min": [
+    -1.6,
+    -0.11,
+    -0.12
+   ],
+   "bounds_max": [
+    1.63,
+    1.48,
+    0.22
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    33
+   ],
+   "bytes": 148032
+  },
+  {
+   "id": "Passerelle",
+   "label": "Passerelle de troncs",
+   "category": "props",
+   "file": "Passerelle.glb",
+   "triangles": [
+    7874,
+    2593,
+    932
+   ],
+   "size_m": [
+    2.5,
+    1.2,
+    5.43
+   ],
+   "bounds_min": [
+    -1.24,
+    0,
+    -2.72
+   ],
+   "bounds_max": [
+    1.26,
+    1.2,
+    2.71
+   ],
+   "wind": 0.1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 382552
+  },
+  {
+   "id": "Touffe_Epines",
+   "label": "Touffe d’herbe épineuse",
+   "category": "sol",
+   "file": "Touffe_Epines.glb",
+   "triangles": [
+    692,
+    266,
+    104
+   ],
+   "size_m": [
+    0.89,
+    0.71,
+    1.4
+   ],
+   "bounds_min": [
+    -0.54,
+    0,
+    -0.72
+   ],
+   "bounds_max": [
+    0.35,
+    0.71,
+    0.68
+   ],
+   "wind": 1,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 67100
+  },
+  {
+   "id": "Touffe_Haute",
+   "label": "Haute touffe épineuse",
+   "category": "sol",
+   "file": "Touffe_Haute.glb",
+   "triangles": [
+    1568,
+    636,
+    282
+   ],
+   "size_m": [
+    2.31,
+    1.34,
+    2.61
+   ],
+   "bounds_min": [
+    -1.35,
+    0,
+    -1.09
+   ],
+   "bounds_max": [
+    0.96,
+    1.34,
+    1.52
+   ],
+   "wind": 1,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 123664
+  },
+  {
+   "id": "Tapis_Feuilles",
+   "label": "Tapis de feuilles mortes",
+   "category": "sol",
+   "file": "Tapis_Feuilles.glb",
+   "triangles": [
+    240,
+    150,
+    114
+   ],
+   "size_m": [
+    2.43,
+    0.15,
+    2.58
+   ],
+   "bounds_min": [
+    -1.16,
+    -0.03,
+    -1.32
+   ],
+   "bounds_max": [
+    1.26,
+    0.11,
+    1.26
+   ],
+   "wind": 0,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 40668
+  },
+  {
+   "id": "Mousse_Monticule",
+   "label": "Monticule de mousse",
+   "category": "sol",
+   "file": "Mousse_Monticule.glb",
+   "triangles": [
+    320,
+    320,
+    80
+   ],
+   "size_m": [
+    2.19,
+    0.62,
+    1.93
+   ],
+   "bounds_min": [
+    -0.98,
+    -0.28,
+    -1.07
+   ],
+   "bounds_max": [
+    1.21,
+    0.35,
+    0.86
+   ],
+   "wind": 0,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 27544
+  },
+  {
+   "id": "Cabane_Ronde",
+   "label": "Cabane ronde à toit de chaume",
+   "category": "village",
+   "file": "Cabane_Ronde.glb",
+   "triangles": [
+    7634,
+    2101,
+    694
+   ],
+   "size_m": [
+    5.53,
+    4.56,
+    5.61
+   ],
+   "bounds_min": [
+    -2.78,
+    -0.11,
+    -2.8
+   ],
+   "bounds_max": [
+    2.75,
+    4.45,
+    2.8
+   ],
+   "wind": 0.5,
+   "collision_shapes": 7,
+   "lod_distances_m": [
+    17,
+    52
+   ],
+   "bytes": 445148
+  },
+  {
+   "id": "Cabane_Perchee",
+   "label": "Cabane perchée sur pilotis",
+   "category": "village",
+   "file": "Cabane_Perchee.glb",
+   "triangles": [
+    16411,
+    5239,
+    2122
+   ],
+   "size_m": [
+    4.47,
+    4.54,
+    4.66
+   ],
+   "bounds_min": [
+    -2.2,
+    -0.11,
+    -2.33
+   ],
+   "bounds_max": [
+    2.26,
+    4.43,
+    2.33
+   ],
+   "wind": 0.5,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    19,
+    57
+   ],
+   "bytes": 933032
+  },
+  {
+   "id": "Maison_Commune",
+   "label": "Maison commune (longue maison)",
+   "category": "village",
+   "file": "Maison_Commune.glb",
+   "triangles": [
+    15900,
+    4787,
+    1600
+   ],
+   "size_m": [
+    9.51,
+    3.63,
+    6.17
+   ],
+   "bounds_min": [
+    -4.75,
+    -0.11,
+    -3.09
+   ],
+   "bounds_max": [
+    4.75,
+    3.53,
+    3.09
+   ],
+   "wind": 0.5,
+   "collision_shapes": 5,
+   "lod_distances_m": [
+    16,
+    48
+   ],
+   "bytes": 972060
+  },
+  {
+   "id": "Grenier",
+   "label": "Grenier sur pilotis",
+   "category": "village",
+   "file": "Grenier.glb",
+   "triangles": [
+    11708,
+    3873,
+    1828
+   ],
+   "size_m": [
+    3.21,
+    3.19,
+    3.75
+   ],
+   "bounds_min": [
+    -1.61,
+    -0.11,
+    -1.87
+   ],
+   "bounds_max": [
+    1.6,
+    3.08,
+    1.87
+   ],
+   "wind": 0.4,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    15,
+    46
+   ],
+   "bytes": 722088
+  },
+  {
+   "id": "Tente_Tissu",
+   "label": "Tente de tissu",
+   "category": "village",
+   "file": "Tente_Tissu.glb",
+   "triangles": [
+    2318,
+    1022,
+    534
+   ],
+   "size_m": [
+    4.73,
+    2.34,
+    3.8
+   ],
+   "bounds_min": [
+    -2.36,
+    -0.12,
+    -1.9
+   ],
+   "bounds_max": [
+    2.36,
+    2.22,
+    1.9
+   ],
+   "wind": 0.7,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    13,
+    40
+   ],
+   "bytes": 150816
+  },
+  {
+   "id": "Appentis_Atelier",
+   "label": "Appentis d’atelier",
+   "category": "village",
+   "file": "Appentis_Atelier.glb",
+   "triangles": [
+    5274,
+    1796,
+    846
+   ],
+   "size_m": [
+    4.34,
+    2.71,
+    2.96
+   ],
+   "bounds_min": [
+    -2.2,
+    -0.11,
+    -1.16
+   ],
+   "bounds_max": [
+    2.14,
+    2.61,
+    1.81
+   ],
+   "wind": 0.4,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    14,
+    44
+   ],
+   "bytes": 339776
+  },
+  {
+   "id": "Feu_Camp",
+   "label": "Feu de camp",
+   "category": "village",
+   "file": "Feu_Camp.glb",
+   "triangles": [
+    2126,
+    1044,
+    1002
+   ],
+   "size_m": [
+    1.65,
+    0.65,
+    1.63
+   ],
+   "bounds_min": [
+    -0.8,
+    -0.02,
+    -0.83
+   ],
+   "bounds_max": [
+    0.84,
+    0.63,
+    0.8
+   ],
+   "wind": 0.7,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 200032
+  },
+  {
+   "id": "Trepied_Marmite",
+   "label": "Trépied et marmite",
+   "category": "village",
+   "file": "Trepied_Marmite.glb",
+   "triangles": [
+    1256,
+    571,
+    292
+   ],
+   "size_m": [
+    1.74,
+    1.65,
+    1.91
+   ],
+   "bounds_min": [
+    -0.86,
+    -0.08,
+    -0.99
+   ],
+   "bounds_max": [
+    0.88,
+    1.57,
+    0.92
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    35
+   ],
+   "bytes": 115080
+  },
+  {
+   "id": "Banc_Tronc",
+   "label": "Banc de bois (2 m)",
+   "category": "village",
+   "file": "Banc_Tronc.glb",
+   "triangles": [
+    1584,
+    656,
+    208
+   ],
+   "size_m": [
+    2.03,
+    0.72,
+    0.47
+   ],
+   "bounds_min": [
+    -1.02,
+    -0.04,
+    -0.23
+   ],
+   "bounds_max": [
+    1.01,
+    0.68,
+    0.24
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 95732
+  },
+  {
+   "id": "Banc_Dossier",
+   "label": "Banc à dossier tressé (1,8 m)",
+   "category": "village",
+   "file": "Banc_Dossier.glb",
+   "triangles": [
+    1428,
+    678,
+    306
+   ],
+   "size_m": [
+    1.8,
+    1.04,
+    0.51
+   ],
+   "bounds_min": [
+    -0.9,
+    -0.03,
+    -0.22
+   ],
+   "bounds_max": [
+    0.9,
+    1.01,
+    0.29
+   ],
+   "wind": 0.1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 99996
+  },
+  {
+   "id": "Table_Longue",
+   "label": "Table longue (2,4 m)",
+   "category": "village",
+   "file": "Table_Longue.glb",
+   "triangles": [
+    1784,
+    990,
+    294
+   ],
+   "size_m": [
+    2.4,
+    0.99,
+    0.99
+   ],
+   "bounds_min": [
+    -1.2,
+    -0.04,
+    -0.49
+   ],
+   "bounds_max": [
+    1.2,
+    0.95,
+    0.49
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 121832
+  },
+  {
+   "id": "Puits",
+   "label": "Puits à toit",
+   "category": "village",
+   "file": "Puits.glb",
+   "triangles": [
+    7092,
+    2888,
+    2152
+   ],
+   "size_m": [
+    2.74,
+    2.88,
+    2.68
+   ],
+   "bounds_min": [
+    -1.39,
+    -0.11,
+    -1.35
+   ],
+   "bounds_max": [
+    1.35,
+    2.77,
+    1.33
+   ],
+   "wind": 0.2,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    14,
+    44
+   ],
+   "bytes": 452704
+  },
+  {
+   "id": "Etendoir",
+   "label": "Étendoir à tissus (3 m)",
+   "category": "village",
+   "file": "Etendoir.glb",
+   "triangles": [
+    1796,
+    705,
+    328
+   ],
+   "size_m": [
+    3.32,
+    2.23,
+    0.22
+   ],
+   "bounds_min": [
+    -1.66,
+    -0.1,
+    -0.07
+   ],
+   "bounds_max": [
+    1.66,
+    2.13,
+    0.15
+   ],
+   "wind": 0.9,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    39
+   ],
+   "bytes": 113752
+  },
+  {
+   "id": "Tapis_Tisse",
+   "label": "Tapis tissé rond",
+   "category": "village",
+   "file": "Tapis_Tisse.glb",
+   "triangles": [
+    288,
+    171,
+    126
+   ],
+   "size_m": [
+    2.2,
+    0.02,
+    2.2
+   ],
+   "bounds_min": [
+    -1.1,
+    0.01,
+    -1.1
+   ],
+   "bounds_max": [
+    1.1,
+    0.03,
+    1.1
+   ],
+   "wind": 0,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 37760
+  },
+  {
+   "id": "Estrade_Rythme",
+   "label": "Estrade des tambours",
+   "category": "village",
+   "file": "Estrade_Rythme.glb",
+   "triangles": [
+    7958,
+    3175,
+    1438
+   ],
+   "size_m": [
+    4.84,
+    3.2,
+    4.8
+   ],
+   "bounds_min": [
+    -2.42,
+    0,
+    -2.38
+   ],
+   "bounds_max": [
+    2.42,
+    3.2,
+    2.42
+   ],
+   "wind": 0.5,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    16,
+    49
+   ],
+   "bytes": 529940
+  },
+  {
+   "id": "Tonneau",
+   "label": "Tonneau",
+   "category": "village",
+   "file": "Tonneau.glb",
+   "triangles": [
+    1486,
+    684,
+    444
+   ],
+   "size_m": [
+    0.84,
+    1,
+    0.84
+   ],
+   "bounds_min": [
+    -0.42,
+    0,
+    -0.42
+   ],
+   "bounds_max": [
+    0.42,
+    1,
+    0.42
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 126856
+  },
+  {
+   "id": "Caisses_Sacs",
+   "label": "Caisses et sacs",
+   "category": "village",
+   "file": "Caisses_Sacs.glb",
+   "triangles": [
+    828,
+    624,
+    408
+   ],
+   "size_m": [
+    2.18,
+    1.4,
+    1.52
+   ],
+   "bounds_min": [
+    -0.73,
+    -0.04,
+    -0.48
+   ],
+   "bounds_max": [
+    1.45,
+    1.36,
+    1.04
+   ],
+   "wind": 0.1,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 110408
+  },
+  {
+   "id": "Jarres",
+   "label": "Jarres d’argile",
+   "category": "village",
+   "file": "Jarres.glb",
+   "triangles": [
+    2122,
+    1054,
+    766
+   ],
+   "size_m": [
+    1.18,
+    0.76,
+    0.93
+   ],
+   "bounds_min": [
+    -0.63,
+    0,
+    -0.58
+   ],
+   "bounds_max": [
+    0.55,
+    0.76,
+    0.35
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 285192
+  },
+  {
+   "id": "Panier_Tisse",
+   "label": "Panier tressé",
+   "category": "village",
+   "file": "Panier_Tisse.glb",
+   "triangles": [
+    2498,
+    790,
+    432
+   ],
+   "size_m": [
+    0.63,
+    0.71,
+    0.62
+   ],
+   "bounds_min": [
+    -0.32,
+    0.01,
+    -0.31
+   ],
+   "bounds_max": [
+    0.32,
+    0.72,
+    0.31
+   ],
+   "wind": 0.1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 134540
+  },
+  {
+   "id": "Tas_Bois",
+   "label": "Tas de bûches",
+   "category": "village",
+   "file": "Tas_Bois.glb",
+   "triangles": [
+    1380,
+    1119,
+    708
+   ],
+   "size_m": [
+    1.68,
+    0.94,
+    0.99
+   ],
+   "bounds_min": [
+    -0.84,
+    -0.05,
+    -0.5
+   ],
+   "bounds_max": [
+    0.84,
+    0.89,
+    0.49
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 161844
+  },
+  {
+   "id": "Billot_Hache",
+   "label": "Billot et hache",
+   "category": "village",
+   "file": "Billot_Hache.glb",
+   "triangles": [
+    1682,
+    778,
+    454
+   ],
+   "size_m": [
+    1.51,
+    1.27,
+    1.6
+   ],
+   "bounds_min": [
+    -0.69,
+    -0.24,
+    -0.86
+   ],
+   "bounds_max": [
+    0.81,
+    1.03,
+    0.73
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 115100
+  },
+  {
+   "id": "Echelle",
+   "label": "Échelle (3 m)",
+   "category": "village",
+   "file": "Echelle.glb",
+   "triangles": [
+    2130,
+    268,
+    216
+   ],
+   "size_m": [
+    0.55,
+    3.16,
+    0.53
+   ],
+   "bounds_min": [
+    -0.28,
+    -0.01,
+    -0.03
+   ],
+   "bounds_max": [
+    0.27,
+    3.15,
+    0.5
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    16,
+    48
+   ],
+   "bytes": 98392
+  },
+  {
+   "id": "Panneau_Direction",
+   "label": "Panneau de direction",
+   "category": "village",
+   "file": "Panneau_Direction.glb",
+   "triangles": [
+    1308,
+    520,
+    216
+   ],
+   "size_m": [
+    1.67,
+    2.51,
+    0.58
+   ],
+   "bounds_min": [
+    -0.8,
+    -0.11,
+    -0.24
+   ],
+   "bounds_max": [
+    0.87,
+    2.41,
+    0.34
+   ],
+   "wind": 0.3,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    42
+   ],
+   "bytes": 98984
+  },
+  {
+   "id": "Lanterne_Poteau",
+   "label": "Poteau à lanterne",
+   "category": "village",
+   "file": "Lanterne_Poteau.glb",
+   "triangles": [
+    1304,
+    556,
+    344
+   ],
+   "size_m": [
+    0.85,
+    2.74,
+    0.51
+   ],
+   "bounds_min": [
+    -0.08,
+    -0.1,
+    -0.15
+   ],
+   "bounds_max": [
+    0.77,
+    2.64,
+    0.36
+   ],
+   "wind": 0.5,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    44
+   ],
+   "bytes": 102456
+  },
+  {
+   "id": "Ratelier_Armes",
+   "label": "Râtelier d’armes",
+   "category": "village",
+   "file": "Ratelier_Armes.glb",
+   "triangles": [
+    2104,
+    974,
+    610
+   ],
+   "size_m": [
+    2.22,
+    2.46,
+    0.67
+   ],
+   "bounds_min": [
+    -1.12,
+    -0.1,
+    -0.33
+   ],
+   "bounds_max": [
+    1.1,
+    2.36,
+    0.33
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    37
+   ],
+   "bytes": 156192
+  },
+  {
+   "id": "Cible_Tir",
+   "label": "Cible de tir à l’arc",
+   "category": "village",
+   "file": "Cible_Tir.glb",
+   "triangles": [
+    796,
+    396,
+    276
+   ],
+   "size_m": [
+    1.17,
+    1.77,
+    1.35
+   ],
+   "bounds_min": [
+    -0.59,
+    -0.07,
+    -0.53
+   ],
+   "bounds_max": [
+    0.58,
+    1.7,
+    0.82
+   ],
+   "wind": 0.1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    36
+   ],
+   "bytes": 84904
+  },
+  {
+   "id": "Potager",
+   "label": "Potager surélevé (3 m)",
+   "category": "village",
+   "file": "Potager.glb",
+   "triangles": [
+    582,
+    372,
+    300
+   ],
+   "size_m": [
+    3.11,
+    1.05,
+    1.22
+   ],
+   "bounds_min": [
+    -1.56,
+    -0.05,
+    -0.62
+   ],
+   "bounds_max": [
+    1.56,
+    1,
+    0.61
+   ],
+   "wind": 0.5,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 103916
+  },
+  {
+   "id": "Palissade_3m",
+   "label": "Palissade (3 m)",
+   "category": "village",
+   "file": "Palissade_3m.glb",
+   "triangles": [
+    1928,
+    920,
+    256
+   ],
+   "size_m": [
+    3.17,
+    2.76,
+    0.62
+   ],
+   "bounds_min": [
+    -1.58,
+    -0.1,
+    -0.24
+   ],
+   "bounds_max": [
+    1.59,
+    2.66,
+    0.38
+   ],
+   "wind": 0.1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    42
+   ],
+   "bytes": 150280
+  },
+  {
+   "id": "Palissade_Porte",
+   "label": "Porte de palissade",
+   "category": "village",
+   "file": "Palissade_Porte.glb",
+   "triangles": [
+    12965,
+    4199,
+    1260
+   ],
+   "size_m": [
+    4.46,
+    5.03,
+    0.86
+   ],
+   "bounds_min": [
+    -2.21,
+    -0.14,
+    -0.38
+   ],
+   "bounds_max": [
+    2.25,
+    4.89,
+    0.48
+   ],
+   "wind": 0.4,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    21,
+    62
+   ],
+   "bytes": 636952
+  },
+  {
+   "id": "Guirlande_Fanions",
+   "label": "Guirlande de fanions (4 m)",
+   "category": "village",
+   "file": "Guirlande_Fanions.glb",
+   "triangles": [
+    393,
+    178,
+    129
+   ],
+   "size_m": [
+    4.43,
+    2.7,
+    0.33
+   ],
+   "bounds_min": [
+    -2.23,
+    -0.1,
+    -0.17
+   ],
+   "bounds_max": [
+    2.2,
+    2.6,
+    0.16
+   ],
+   "wind": 1,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    44
+   ],
+   "bytes": 41988
+  },
+  {
+   "id": "Taverne",
+   "label": "Taverne (bâtiment, intérieur accessible)",
+   "category": "metiers",
+   "file": "Taverne.glb",
+   "triangles": [
+    20857,
+    7516,
+    2746
+   ],
+   "size_m": [
+    8.34,
+    4.89,
+    7.38
+   ],
+   "bounds_min": [
+    -4.19,
+    -0.11,
+    -3.48
+   ],
+   "bounds_max": [
+    4.15,
+    4.78,
+    3.9
+   ],
+   "wind": 0.5,
+   "collision_shapes": 6,
+   "lod_distances_m": [
+    19,
+    56
+   ],
+   "bytes": 1463428
+  },
+  {
+   "id": "Taverne_Table",
+   "label": "Table de taverne",
+   "category": "metiers",
+   "file": "Taverne_Table.glb",
+   "triangles": [
+    886,
+    600,
+    466
+   ],
+   "size_m": [
+    1.8,
+    0.97,
+    0.89
+   ],
+   "bounds_min": [
+    -0.9,
+    -0.02,
+    -0.44
+   ],
+   "bounds_max": [
+    0.9,
+    0.95,
+    0.44
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 206672
+  },
+  {
+   "id": "Taverne_Chaise",
+   "label": "Chaise de taverne",
+   "category": "metiers",
+   "file": "Taverne_Chaise.glb",
+   "triangles": [
+    566,
+    357,
+    216
+   ],
+   "size_m": [
+    0.5,
+    1,
+    0.55
+   ],
+   "bounds_min": [
+    -0.25,
+    -0.02,
+    -0.27
+   ],
+   "bounds_max": [
+    0.25,
+    0.98,
+    0.27
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 62436
+  },
+  {
+   "id": "Taverne_Tabouret",
+   "label": "Tabouret de taverne",
+   "category": "metiers",
+   "file": "Taverne_Tabouret.glb",
+   "triangles": [
+    506,
+    256,
+    184
+   ],
+   "size_m": [
+    0.47,
+    0.65,
+    0.47
+   ],
+   "bounds_min": [
+    -0.22,
+    -0.03,
+    -0.26
+   ],
+   "bounds_max": [
+    0.25,
+    0.63,
+    0.21
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 66776
+  },
+  {
+   "id": "Taverne_Comptoir",
+   "label": "Comptoir de taverne (3,4 m) avec étagères",
+   "category": "metiers",
+   "file": "Taverne_Comptoir.glb",
+   "triangles": [
+    9504,
+    5069,
+    2008
+   ],
+   "size_m": [
+    3.6,
+    2.31,
+    1.74
+   ],
+   "bounds_min": [
+    -1.8,
+    -0.1,
+    -1.21
+   ],
+   "bounds_max": [
+    1.8,
+    2.21,
+    0.54
+   ],
+   "wind": 0,
+   "collision_shapes": 2,
+   "lod_distances_m": [
+    13,
+    41
+   ],
+   "bytes": 1600204
+  },
+  {
+   "id": "Taverne_Enseigne",
+   "label": "Enseigne sur poteau",
+   "category": "metiers",
+   "file": "Taverne_Enseigne.glb",
+   "triangles": [
+    1484,
+    609,
+    242
+   ],
+   "size_m": [
+    1.43,
+    2.71,
+    0.4
+   ],
+   "bounds_min": [
+    -0.12,
+    -0.11,
+    -0.12
+   ],
+   "bounds_max": [
+    1.31,
+    2.6,
+    0.28
+   ],
+   "wind": 0.6,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    44
+   ],
+   "bytes": 119340
+  },
+  {
+   "id": "Cabane_Mage",
+   "label": "Cabane du mage (bibliothèque de savant)",
+   "category": "metiers",
+   "file": "Cabane_Mage.glb",
+   "triangles": [
+    16130,
+    7051,
+    2587
+   ],
+   "size_m": [
+    6.03,
+    5.09,
+    5.34
+   ],
+   "bounds_min": [
+    -3.3,
+    -0.11,
+    -2.68
+   ],
+   "bounds_max": [
+    2.72,
+    4.98,
+    2.66
+   ],
+   "wind": 0.5,
+   "collision_shapes": 6,
+   "lod_distances_m": [
+    19,
+    57
+   ],
+   "bytes": 1402384
+  },
+  {
+   "id": "Cabane_Alchimiste",
+   "label": "Cabane de l’alchimiste (chaudron, potions)",
+   "category": "metiers",
+   "file": "Cabane_Alchimiste.glb",
+   "triangles": [
+    21300,
+    9449,
+    4862
+   ],
+   "size_m": [
+    5.87,
+    5.01,
+    5.2
+   ],
+   "bounds_min": [
+    -3.42,
+    -0.11,
+    -2.6
+   ],
+   "bounds_max": [
+    2.45,
+    4.9,
+    2.6
+   ],
+   "wind": 0.5,
+   "collision_shapes": 5,
+   "lod_distances_m": [
+    18,
+    54
+   ],
+   "bytes": 2954104
+  },
+  {
+   "id": "Forge",
+   "label": "Forge ouverte du forgeron",
+   "category": "metiers",
+   "file": "Forge.glb",
+   "triangles": [
+    14166,
+    6183,
+    3108
+   ],
+   "size_m": [
+    6.91,
+    5.41,
+    6.28
+   ],
+   "bounds_min": [
+    -3.45,
+    -0.11,
+    -3.14
+   ],
+   "bounds_max": [
+    3.45,
+    5.31,
+    3.14
+   ],
+   "wind": 0.5,
+   "collision_shapes": 4,
+   "lod_distances_m": [
+    20,
+    59
+   ],
+   "bytes": 1161856
+  },
+  {
+   "id": "Bibliotheque",
+   "label": "Bibliothèque haute",
+   "category": "metiers",
+   "file": "Bibliotheque.glb",
+   "triangles": [
+    3932,
+    2148,
+    426
+   ],
+   "size_m": [
+    2.88,
+    2.45,
+    1.14
+   ],
+   "bounds_min": [
+    -1.15,
+    -0.01,
+    -0.25
+   ],
+   "bounds_max": [
+    1.73,
+    2.44,
+    0.89
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    14,
+    42
+   ],
+   "bytes": 532256
+  },
+  {
+   "id": "Bureau_Savant",
+   "label": "Bureau de savant",
+   "category": "metiers",
+   "file": "Bureau_Savant.glb",
+   "triangles": [
+    728,
+    608,
+    452
+   ],
+   "size_m": [
+    1.63,
+    1.22,
+    0.79
+   ],
+   "bounds_min": [
+    -0.83,
+    -0.02,
+    -0.39
+   ],
+   "bounds_max": [
+    0.8,
+    1.2,
+    0.39
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 183444
+  },
+  {
+   "id": "Pile_Livres",
+   "label": "Piles de livres",
+   "category": "metiers",
+   "file": "Pile_Livres.glb",
+   "triangles": [
+    180,
+    180,
+    180
+   ],
+   "size_m": [
+    1.23,
+    0.35,
+    0.87
+   ],
+   "bounds_min": [
+    -0.57,
+    -0.02,
+    -0.3
+   ],
+   "bounds_max": [
+    0.66,
+    0.33,
+    0.57
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 61516
+  },
+  {
+   "id": "Telescope",
+   "label": "Télescope sur trépied",
+   "category": "metiers",
+   "file": "Telescope.glb",
+   "triangles": [
+    472,
+    297,
+    176
+   ],
+   "size_m": [
+    1.02,
+    2.04,
+    1.09
+   ],
+   "bounds_min": [
+    -0.5,
+    -0.03,
+    -0.58
+   ],
+   "bounds_max": [
+    0.52,
+    2.01,
+    0.51
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    38
+   ],
+   "bytes": 71020
+  },
+  {
+   "id": "Chaudron",
+   "label": "Chaudron d’alchimiste sur braises",
+   "category": "metiers",
+   "file": "Chaudron.glb",
+   "triangles": [
+    1444,
+    1206,
+    790
+   ],
+   "size_m": [
+    1.24,
+    1.35,
+    1.1
+   ],
+   "bounds_min": [
+    -0.62,
+    -0.02,
+    -0.55
+   ],
+   "bounds_max": [
+    0.62,
+    1.33,
+    0.55
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 270080
+  },
+  {
+   "id": "Table_Alchimie",
+   "label": "Table d’alchimie (alambic, fioles)",
+   "category": "metiers",
+   "file": "Table_Alchimie.glb",
+   "triangles": [
+    1904,
+    1294,
+    1066
+   ],
+   "size_m": [
+    1.81,
+    1.2,
+    0.9
+   ],
+   "bounds_min": [
+    -0.9,
+    -0.02,
+    -0.44
+   ],
+   "bounds_max": [
+    0.91,
+    1.17,
+    0.46
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    34
+   ],
+   "bytes": 541820
+  },
+  {
+   "id": "Etagere_Potions",
+   "label": "Étagère à potions",
+   "category": "metiers",
+   "file": "Etagere_Potions.glb",
+   "triangles": [
+    6348,
+    3288,
+    1632
+   ],
+   "size_m": [
+    1.6,
+    1.7,
+    0.32
+   ],
+   "bounds_min": [
+    -0.8,
+    0,
+    -0.16
+   ],
+   "bounds_max": [
+    0.8,
+    1.7,
+    0.16
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    37
+   ],
+   "bytes": 1591236
+  },
+  {
+   "id": "Enclume",
+   "label": "Enclume sur billot",
+   "category": "metiers",
+   "file": "Enclume.glb",
+   "triangles": [
+    620,
+    246,
+    166
+   ],
+   "size_m": [
+    1.11,
+    1.18,
+    0.72
+   ],
+   "bounds_min": [
+    -0.5,
+    -0.14,
+    -0.33
+   ],
+   "bounds_max": [
+    0.61,
+    1.05,
+    0.39
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 66712
+  },
+  {
+   "id": "Soufflet",
+   "label": "Soufflet de forge",
+   "category": "metiers",
+   "file": "Soufflet.glb",
+   "triangles": [
+    262,
+    177,
+    144
+   ],
+   "size_m": [
+    0.48,
+    1.22,
+    1.15
+   ],
+   "bounds_min": [
+    -0.24,
+    0,
+    -0.75
+   ],
+   "bounds_max": [
+    0.24,
+    1.22,
+    0.4
+   ],
+   "wind": 0,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 45316
+  },
+  {
+   "id": "Lumiere_Applique_Cage",
+   "label": "Applique à cage de ronces",
+   "category": "lumieres",
+   "file": "Lumiere_Applique_Cage.glb",
+   "triangles": [
+    1437,
+    857,
+    437
+   ],
+   "size_m": [
+    0.16,
+    0.34,
+    0.36
+   ],
+   "bounds_min": [
+    -0.08,
+    -0.17,
+    0
+   ],
+   "bounds_max": [
+    0.08,
+    0.17,
+    0.36
+   ],
+   "wind": 0.15,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 198804
+  },
+  {
+   "id": "Lumiere_Mur_Bocal",
+   "label": "Bocal de lucioles suspendu",
+   "category": "lumieres",
+   "file": "Lumiere_Mur_Bocal.glb",
+   "triangles": [
+    988,
+    589,
+    302
+   ],
+   "size_m": [
+    0.17,
+    0.31,
+    0.26
+   ],
+   "bounds_min": [
+    -0.09,
+    -0.17,
+    0
+   ],
+   "bounds_max": [
+    0.08,
+    0.14,
+    0.26
+   ],
+   "wind": 0.15,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 197592
+  },
+  {
+   "id": "Lumiere_Guirlande_Lianes",
+   "label": "Guirlande de lianes à lucioles",
+   "category": "lumieres",
+   "file": "Lumiere_Guirlande_Lianes.glb",
+   "triangles": [
+    3820,
+    2274,
+    1134
+   ],
+   "size_m": [
+    1.53,
+    0.39,
+    0.13
+   ],
+   "bounds_min": [
+    -0.76,
+    -0.38,
+    0
+   ],
+   "bounds_max": [
+    0.76,
+    0.01,
+    0.13
+   ],
+   "wind": 0.2,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 512872
+  },
+  {
+   "id": "Lumiere_Poteau_Arc",
+   "label": "Lampadaire à branche courbe",
+   "category": "lumieres",
+   "file": "Lumiere_Poteau_Arc.glb",
+   "triangles": [
+    2731,
+    1405,
+    677
+   ],
+   "size_m": [
+    0.98,
+    2.1,
+    0.46
+   ],
+   "bounds_min": [
+    -0.24,
+    -0.1,
+    -0.21
+   ],
+   "bounds_max": [
+    0.75,
+    1.99,
+    0.24
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    39
+   ],
+   "bytes": 340800
+  },
+  {
+   "id": "Lumiere_Poteau_Totem",
+   "label": "Totem à sphère de lucioles",
+   "category": "lumieres",
+   "file": "Lumiere_Poteau_Totem.glb",
+   "triangles": [
+    2560,
+    1282,
+    586
+   ],
+   "size_m": [
+    0.37,
+    2,
+    0.47
+   ],
+   "bounds_min": [
+    -0.16,
+    -0.11,
+    -0.2
+   ],
+   "bounds_max": [
+    0.21,
+    1.9,
+    0.26
+   ],
+   "wind": 0.2,
+   "collision_shapes": 1,
+   "lod_distances_m": [
+    12,
+    38
+   ],
+   "bytes": 295828
+  },
+  {
+   "id": "Lumiere_Lustre",
+   "label": "Lustre à lucioles (plafond)",
+   "category": "lumieres",
+   "file": "Lumiere_Lustre.glb",
+   "triangles": [
+    5739,
+    3332,
+    1695
+   ],
+   "size_m": [
+    0.91,
+    1.31,
+    0.88
+   ],
+   "bounds_min": [
+    -0.44,
+    -1.3,
+    -0.44
+   ],
+   "bounds_max": [
+    0.47,
+    0.01,
+    0.44
+   ],
+   "wind": 0,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    33
+   ],
+   "bytes": 732200
+  },
+  {
+   "id": "Lumiere_Bocal_Table",
+   "label": "Bocal de lucioles (table)",
+   "category": "lumieres",
+   "file": "Lumiere_Bocal_Table.glb",
+   "triangles": [
+    1048,
+    642,
+    300
+   ],
+   "size_m": [
+    0.16,
+    0.25,
+    0.16
+   ],
+   "bounds_min": [
+    -0.08,
+    0,
+    -0.08
+   ],
+   "bounds_max": [
+    0.08,
+    0.25,
+    0.08
+   ],
+   "wind": 0.1,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 205476
+  },
+  {
+   "id": "Lumiere_Lanterne_Table",
+   "label": "Lanterne de ronces (table)",
+   "category": "lumieres",
+   "file": "Lumiere_Lanterne_Table.glb",
+   "triangles": [
+    1365,
+    800,
+    415
+   ],
+   "size_m": [
+    0.18,
+    0.45,
+    0.21
+   ],
+   "bounds_min": [
+    -0.09,
+    0,
+    -0.1
+   ],
+   "bounds_max": [
+    0.09,
+    0.45,
+    0.1
+   ],
+   "wind": 0.1,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 178212
+  },
+  {
+   "id": "Lumiere_Orbe_Table",
+   "label": "Orbe magique en cage de griffes",
+   "category": "lumieres",
+   "file": "Lumiere_Orbe_Table.glb",
+   "triangles": [
+    1322,
+    836,
+    384
+   ],
+   "size_m": [
+    0.33,
+    0.31,
+    0.29
+   ],
+   "bounds_min": [
+    -0.16,
+    0,
+    -0.15
+   ],
+   "bounds_max": [
+    0.16,
+    0.31,
+    0.15
+   ],
+   "wind": 0.1,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 249024
+  },
+  {
+   "id": "Lumiere_Branche_Table",
+   "label": "Branche à lucioles en pot",
+   "category": "lumieres",
+   "file": "Lumiere_Branche_Table.glb",
+   "triangles": [
+    918,
+    686,
+    460
+   ],
+   "size_m": [
+    0.44,
+    0.56,
+    0.22
+   ],
+   "bounds_min": [
+    -0.22,
+    0,
+    -0.09
+   ],
+   "bounds_max": [
+    0.22,
+    0.56,
+    0.13
+   ],
+   "wind": 0.2,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 201228
+  },
+  {
+   "id": "Lumiere_Nuee",
+   "label": "Nuée de lucioles animée (petite)",
+   "category": "lumieres",
+   "file": "Lumiere_Nuee.glb",
+   "triangles": [
+    960,
+    960,
+    960
+   ],
+   "size_m": [
+    0.8,
+    0.88,
+    0.8
+   ],
+   "bounds_min": [
+    -0.4,
+    -0.22,
+    -0.4
+   ],
+   "bounds_max": [
+    0.4,
+    0.66,
+    0.4
+   ],
+   "wind": 0,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    12,
+    32
+   ],
+   "bytes": 237164
+  },
+  {
+   "id": "Lumiere_Nuee_Grande",
+   "label": "Nuée de lucioles animée (grande)",
+   "category": "lumieres",
+   "file": "Lumiere_Nuee_Grande.glb",
+   "triangles": [
+    2560,
+    2560,
+    2560
+   ],
+   "size_m": [
+    2.6,
+    2.86,
+    2.6
+   ],
+   "bounds_min": [
+    -1.3,
+    -0.72,
+    -1.3
+   ],
+   "bounds_max": [
+    1.3,
+    2.15,
+    1.3
+   ],
+   "wind": 0,
+   "collision_shapes": 0,
+   "lod_distances_m": [
+    13,
+    41
+   ],
+   "bytes": 841472
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" load_steps=12 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/ground.gdshader" id="1_ground"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/grass_color.jpg" id="2_gc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/grass_normal.jpg" id="3_gn"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/grass_rough.jpg" id="4_gr"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/litter_color.jpg" id="5_lc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/litter_normal.jpg" id="6_ln"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/dirt_color.jpg" id="7_dc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/dirt_normal.jpg" id="8_dn"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_mask"]
+frequency = 0.02
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_mask"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("FastNoiseLite_mask")
+
+[resource]
+resource_name = "SolHerbe"
+shader = ExtResource("1_ground")
+shader_parameter/grass_color = ExtResource("2_gc")
+shader_parameter/grass_normal = ExtResource("3_gn")
+shader_parameter/grass_rough = ExtResource("4_gr")
+shader_parameter/litter_color = ExtResource("5_lc")
+shader_parameter/litter_normal = ExtResource("6_ln")
+shader_parameter/dirt_color = ExtResource("7_dc")
+shader_parameter/dirt_normal = ExtResource("8_dn")
+shader_parameter/mask_noise = SubResource("NoiseTexture2D_mask")

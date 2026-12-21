@@ -67,6 +67,10 @@ func _stick(hit: Dictionary) -> void:
 	if collider != null:
 		reparent(collider, true)
 	get_tree().create_timer(stuck_lifetime, false).timeout.connect(queue_free)
+	# Looked up by path: the script is also loaded where the autoloads do not exist (tests).
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null:
+		audio.play_at(&"arrow_impact", global_position, -4.0)
 	stuck.emit(collider)
 
 

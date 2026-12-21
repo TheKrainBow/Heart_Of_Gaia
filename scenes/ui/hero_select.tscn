@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hero_select.gd" id="1_menu"]
+[ext_resource type="Script" path="res://scripts/ui/menu_backdrop.gd" id="2_backdrop"]
+
+[node name="HeroSelect" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="Backdrop" type="Node3D" parent="."]
+script = ExtResource("2_backdrop")
+keep_clear = Rect2(-7, 4.5, 14, 13)
+walkers = false
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 1.6, 14.5)
+current = true
+fov = 40.0

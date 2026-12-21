@@ -8,6 +8,11 @@ extends "res://scripts/characters/hero_visual.gd"
 
 ## The bow string lets go: launch an arrow.
 signal arrow_released
+## An arrow is nocked: at the start of the draw, and after each shot while aiming.
+signal arrow_nocked
+
+## Seconds after the release when the next arrow is nocked (Shoot animation).
+const RENOCK_DELAY := 0.45
 
 ## Scale of hand_R (the bone of the arrow modelled in the hand) when the arrow is hidden.
 const ARROW_HIDDEN_SCALE := 0.001
@@ -43,6 +48,9 @@ func arrow_origin() -> Vector3:
 func _shoot() -> void:
 	_upper_playback().travel("Shoot")
 	arrow_released.emit()
+	await get_tree().create_timer(RENOCK_DELAY).timeout
+	if _aiming:
+		arrow_nocked.emit()
 
 
 ## Current aim state: Draw, Hold or Shoot.
@@ -66,6 +74,7 @@ func _on_aiming_changed(aiming_now: bool) -> void:
 	_shot_queued = false
 	if aiming_now and _tree != null:
 		_upper_playback().start("Draw")
+		arrow_nocked.emit()
 
 
 static func _make_transition(auto: bool, at_end: bool) -> AnimationNodeStateMachineTransition:

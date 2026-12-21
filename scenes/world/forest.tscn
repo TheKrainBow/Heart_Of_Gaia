@@ -1,0 +1,209 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/player.tscn" id="1_player"]
+[ext_resource type="Environment" path="res://assets/world/forest_environment.tres" id="90_env"]
+[ext_resource type="Script" path="res://scripts/world/forest_scatter.gd" id="2_scatter"]
+[ext_resource type="Script" path="res://scripts/world/grass_field.gd" id="40_grass"]
+[ext_resource type="Material" path="res://assets/world/materials/sol_herbe.tres" id="41_ground"]
+[ext_resource type="PackedScene" path="res://assets/world/Cercle_Pierres.glb" id="10_cercle"]
+[ext_resource type="PackedScene" path="res://assets/world/Tambour_Pierre.glb" id="11_tambour"]
+[ext_resource type="PackedScene" path="res://assets/world/Totem_Esprit.glb" id="12_totem"]
+[ext_resource type="PackedScene" path="res://assets/world/Banniere.glb" id="13_banniere"]
+[ext_resource type="PackedScene" path="res://assets/world/Abri_Tissu.glb" id="14_abri"]
+[ext_resource type="PackedScene" path="res://assets/world/Cloture_Branches.glb" id="15_cloture"]
+[ext_resource type="PackedScene" path="res://assets/world/Menhir.glb" id="16_menhir"]
+[ext_resource type="PackedScene" path="res://assets/world/Menhir_Brise.glb" id="17_menhir_brise"]
+[ext_resource type="PackedScene" path="res://assets/world/Portail_Epines.glb" id="18_portail"]
+[ext_resource type="PackedScene" path="res://assets/world/Arbre_Gardien.glb" id="19_gardien"]
+[ext_resource type="PackedScene" path="res://assets/world/Arche_Racines.glb" id="20_arche_racines"]
+[ext_resource type="PackedScene" path="res://assets/world/Arche_Pierre.glb" id="21_arche_pierre"]
+[ext_resource type="PackedScene" path="res://assets/world/Rocher_L.glb" id="22_rocher_l"]
+[ext_resource type="PackedScene" path="res://assets/world/Rocher_M.glb" id="23_rocher_m"]
+[ext_resource type="PackedScene" path="res://assets/world/Rocher_Plat.glb" id="24_rocher_plat"]
+[ext_resource type="PackedScene" path="res://assets/world/Eboulis.glb" id="25_eboulis"]
+[ext_resource type="PackedScene" path="res://assets/world/Tronc_Tombe.glb" id="26_tronc_tombe"]
+[ext_resource type="PackedScene" path="res://assets/world/Passerelle.glb" id="27_passerelle"]
+[ext_resource type="PackedScene" path="res://assets/world/Ronces_Sol.glb" id="28_ronces_sol"]
+[ext_resource type="PackedScene" path="res://assets/world/Souche_Grande.glb" id="29_souche"]
+[ext_resource type="PackedScene" path="res://assets/world/Tronc_Creux.glb" id="30_tronc_creux"]
+[ext_resource type="PackedScene" path="res://assets/world/Arbre_Mort.glb" id="31_arbre_mort"]
+[ext_resource type="PackedScene" path="res://assets/world/Haie_Epines.glb" id="32_haie"]
+[ext_resource type="PackedScene" path="res://assets/world/Tronc_Debout_Mort.glb" id="33_chicot"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(400, 1, 400)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+material = ExtResource("41_ground")
+size = Vector3(400, 1, 400)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_x"]
+size = Vector3(159, 20, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z"]
+size = Vector3(1, 20, 159)
+
+[sub_resource type="Curve3D" id="Curve3D_trail"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, -4, 0, 0, -9, -1, 0, 4, 1, 0, -4, 6, 0, -22, 2, 0, 4, -2, 0, -4, 5, 0, -35, 1, 0, 3, 0, 0, 0, 0, 0, -47),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[node name="Forest" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("90_env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+position = Vector3(0, 20, 0)
+rotation = Vector3(-0.65, 2.8, 0)
+light_color = Color(0.72, 0.82, 0.88, 1)
+light_energy = 0.8
+light_volumetric_fog_energy = 3.0
+shadow_enabled = true
+directional_shadow_max_distance = 70.0
+
+[node name="Floor" type="StaticBody3D" parent="."]
+collision_layer = 9
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("BoxMesh_floor")
+
+[node name="GrassField" type="Node3D" parent="."]
+script = ExtResource("40_grass")
+
+[node name="Bounds" type="StaticBody3D" parent="."]
+
+[node name="North" type="CollisionShape3D" parent="Bounds"]
+position = Vector3(0, 10, -79)
+shape = SubResource("BoxShape3D_wall_x")
+
+[node name="South" type="CollisionShape3D" parent="Bounds"]
+position = Vector3(0, 10, 79)
+shape = SubResource("BoxShape3D_wall_x")
+
+[node name="West" type="CollisionShape3D" parent="Bounds"]
+position = Vector3(-79, 10, 0)
+shape = SubResource("BoxShape3D_wall_z")
+
+[node name="East" type="CollisionShape3D" parent="Bounds"]
+position = Vector3(79, 10, 0)
+shape = SubResource("BoxShape3D_wall_z")
+
+[node name="Trail" type="Path3D" parent="."]
+curve = SubResource("Curve3D_trail")
+
+[node name="Landmarks" type="Node3D" parent="."]
+
+[node name="CercleSpawn" parent="Landmarks" instance=ExtResource("10_cercle")]
+position = Vector3(0, 0, -2)
+
+[node name="Tambour" parent="Landmarks" instance=ExtResource("11_tambour")]
+position = Vector3(0, 0, -2)
+rotation = Vector3(0, 0.5, 0)
+
+[node name="Totem" parent="Landmarks" instance=ExtResource("12_totem")]
+position = Vector3(-8, 0, -7)
+rotation = Vector3(0, 0.6, 0)
+
+[node name="Banniere" parent="Landmarks" instance=ExtResource("13_banniere")]
+position = Vector3(7.5, 0, -8)
+rotation = Vector3(0, -0.4, 0)
+
+[node name="Abri" parent="Landmarks" instance=ExtResource("14_abri")]
+position = Vector3(-9, 0, 6)
+rotation = Vector3(0, 0.9, 0)
+
+[node name="Cloture" parent="Landmarks" instance=ExtResource("15_cloture")]
+position = Vector3(-5.5, 0, 10.5)
+rotation = Vector3(0, 0.2, 0)
+
+[node name="MenhirSpawn" parent="Landmarks" instance=ExtResource("16_menhir")]
+position = Vector3(10, 0, 4)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="Portail" parent="Landmarks" instance=ExtResource("18_portail")]
+position = Vector3(6, 0, -22)
+rotation = Vector3(0, -0.24, 0)
+
+[node name="ArcheRacines" parent="Landmarks" instance=ExtResource("20_arche_racines")]
+position = Vector3(0, 0, -50)
+
+[node name="ArbreGardien" parent="Landmarks" instance=ExtResource("19_gardien")]
+position = Vector3(0, 0, -67)
+rotation = Vector3(0, 0.4, 0)
+
+[node name="MenhirOuest" parent="Landmarks" instance=ExtResource("16_menhir")]
+position = Vector3(-10, 0, -55)
+rotation = Vector3(0, 1.2, 0)
+
+[node name="MenhirEst" parent="Landmarks" instance=ExtResource("16_menhir")]
+position = Vector3(10, 0, -56)
+rotation = Vector3(0, -0.8, 0)
+
+[node name="MenhirBrise" parent="Landmarks" instance=ExtResource("17_menhir_brise")]
+position = Vector3(-11, 0, -71)
+rotation = Vector3(0, 2, 0)
+
+[node name="ArchePierre" parent="Landmarks" instance=ExtResource("21_arche_pierre")]
+position = Vector3(13, 0, -8)
+rotation = Vector3(0, 0.8, 0)
+
+[node name="RocherPlat" parent="Landmarks" instance=ExtResource("24_rocher_plat")]
+position = Vector3(19, 0, 3)
+rotation = Vector3(0, 1, 0)
+
+[node name="RocherMarche" parent="Landmarks" instance=ExtResource("23_rocher_m")]
+position = Vector3(22, 0, 7)
+rotation = Vector3(0, 0.4, 0)
+
+[node name="RocherGrand" parent="Landmarks" instance=ExtResource("22_rocher_l")]
+position = Vector3(26.5, 0, 9)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="Eboulis" parent="Landmarks" instance=ExtResource("25_eboulis")]
+position = Vector3(22, 0, -3)
+
+[node name="TroncTombe" parent="Landmarks" instance=ExtResource("26_tronc_tombe")]
+position = Vector3(29, 0, -1)
+rotation = Vector3(0, 0.7, 0)
+
+[node name="RoncesPasserelle" parent="Landmarks" instance=ExtResource("28_ronces_sol")]
+position = Vector3(16, 0, 14)
+
+[node name="Passerelle" parent="Landmarks" instance=ExtResource("27_passerelle")]
+position = Vector3(16, 0, 14)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="SoucheGrande" parent="Landmarks" instance=ExtResource("29_souche")]
+position = Vector3(-22, 0, -2)
+
+[node name="TroncCreux" parent="Landmarks" instance=ExtResource("30_tronc_creux")]
+position = Vector3(-25, 0, -8)
+rotation = Vector3(0, 0.4, 0)
+
+[node name="ArbreMort" parent="Landmarks" instance=ExtResource("31_arbre_mort")]
+position = Vector3(-19, 0, -11)
+rotation = Vector3(0, 2, 0)
+
+[node name="Haie" parent="Landmarks" instance=ExtResource("32_haie")]
+position = Vector3(-16, 0, 9)
+rotation = Vector3(0, 0.5, 0)
+
+[node name="Chicot" parent="Landmarks" instance=ExtResource("33_chicot")]
+position = Vector3(-27, 0, 2)
+
+[node name="ForestScatter" type="Node3D" parent="." node_paths=PackedStringArray("landmarks", "trail")]
+script = ExtResource("2_scatter")
+landmarks = NodePath("../Landmarks")
+clearings = PackedVector3Array(0, 0, 13, 0, -62, 16, 24, 4, 10, -22, -4, 8)
+trail = NodePath("../Trail")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector3(0, 1, 9)

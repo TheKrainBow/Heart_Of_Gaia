@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/vegetation_wind.gdshader" id="1_wind"]
+
+[resource]
+resource_name = "Tissu"
+shader = ExtResource("1_wind")
+shader_parameter/wind_strength = 0.08
+shader_parameter/wind_speed = 1.2
+shader_parameter/roughness = 0.9
+shader_parameter/backlight = Color(0.2, 0.15, 0.1, 1)

@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/braise.gdshader" id="1_braise"]
+
+[resource]
+resource_name = "Braise"
+shader = ExtResource("1_braise")
+shader_parameter/wind_strength = 0.05
+shader_parameter/wind_speed = 3.0
