@@ -1,10 +1,11 @@
 [next]
+
+[v1.2.1]
 Multiplayer
 • Two players of the same room can no longer have the same name (upper and lower case do not count): joining with a taken name is refused
 
 Compatibility
-• The server must run this version for the name check to apply
-
+• Players and server must both run v1.2.1: only the exact same version can join
 [v1.2.0]
 Launcher
 • A Windows launcher installs the game, keeps it up to date and shows what changed in each version: download heart_of_gaia-launcher.exe from https://gaia.maagosti.fr/heart_of_gaia-launcher.exe
