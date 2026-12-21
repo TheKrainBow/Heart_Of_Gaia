@@ -65,6 +65,7 @@ var notice := ""
 # Client.
 var _pending: Dictionary = {}
 var _connect_timer: SceneTreeTimer
+var _reply_timer: SceneTreeTimer
 var _last_send := 0.0
 
 # Server: room key -> {"name": String, "players": Array[int]}, and peer id ->
@@ -101,6 +102,7 @@ func join_room(room_name: String, player_name: String) -> void:
 ## Leaves the room and closes the connection (no effect when not connected).
 func leave() -> void:
 	_connect_timer = null
+	_reply_timer = null
 	_pending = {}
 	room = ""
 	roster = []
@@ -190,6 +192,23 @@ func fetch_rooms() -> void:
 		_connect({"list": true})
 
 
+## A server that runs another version of the game drops our requests without a word
+## (the RPCs no longer match): tell the player instead of waiting for ever.
+func _wait_for_reply() -> void:
+	var timer := get_tree().create_timer(CONNECT_TIMEOUT)
+	_reply_timer = timer
+	timer.timeout.connect(
+		func() -> void:
+			if _reply_timer != timer:
+				return
+			_reply_timer = null
+			_pending = {}
+			room_failed.emit(
+				"Le serveur ne répond pas : il n'a sans doute pas la même version du jeu."
+			)
+	)
+
+
 ## True once connected to the server (client side), in a room or not.
 func _is_connected() -> bool:
 	var peer := multiplayer.multiplayer_peer
@@ -232,6 +251,7 @@ func _on_connected() -> void:
 
 
 func _send_pending() -> void:
+	_wait_for_reply()
 	if _pending.has("room"):
 		_srv_enter.rpc_id(1, _pending["create"], _pending["room"], _pending["name"])
 	elif _pending.has("list"):
@@ -254,6 +274,7 @@ func _on_server_disconnected() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _cli_enter_result(ok: bool, message: String, room_name: String) -> void:
+	_reply_timer = null
 	_pending = {}
 	if not ok:
 		room_failed.emit(message)
@@ -264,6 +285,7 @@ func _cli_enter_result(ok: bool, message: String, room_name: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _cli_rooms(rooms: Array) -> void:
+	_reply_timer = null
 	rooms_listed.emit(rooms)
 
 
