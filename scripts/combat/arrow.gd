@@ -1,5 +1,5 @@
 extends Node3D
-## Arrow shot by the Archer. Flies on a light ballistic arc, tested each physics
+## Arrow shot by the Archer. Flies in a straight line (gravity can be set), tested each physics
 ## tick by a ray from its last position, and sticks into what it hits: the tip
 ## sinks in, the arrow stays at the angle it arrived, and it follows the body it
 ## hit (reparented to it). Freed after stuck_lifetime, or max_flight_time without
@@ -8,8 +8,8 @@ extends Node3D
 
 signal stuck(collider: Object)
 
-## Downward acceleration (m/s²): lighter than the world's, so the arc reads.
-@export var gravity: float = 6.0
+## Downward acceleration (m/s²): none, the arrow flies straight where it was aimed.
+@export var gravity: float = 0.0
 @export var penetration: float = 0.12
 @export var max_flight_time: float = 5.0
 @export var stuck_lifetime: float = 30.0

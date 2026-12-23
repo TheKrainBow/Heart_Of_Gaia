@@ -45,12 +45,13 @@ func _ready() -> void:
 		add_child(knight)
 
 
-## The snapshots of the server, in the order of the posts.
+## The snapshots of the server, in the order of the posts. Found by name: a dead knight is
+## removed here after a while, which must not shift the others.
 func _on_knights(snapshots: Array, _health: int) -> void:
-	var nodes := get_children()
-	for i in mini(nodes.size(), snapshots.size()):
-		if snapshots[i] is Array:
-			nodes[i].apply_snapshot(snapshots[i])
+	for i in snapshots.size():
+		var knight := get_node_or_null("Knight_%d" % i)
+		if knight != null and snapshots[i] is Array:
+			knight.apply_snapshot(snapshots[i])
 
 
 func knights() -> Array[Node]:

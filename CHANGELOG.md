@@ -1,6 +1,13 @@
 [next]
 
 
+[v1.5.1]
+Fixes
+• Online, once a knight has died and disappeared, the others no longer show random "Touché!" or die by themselves
+• Online, arrows hit the knights and stick in them instead of going through, including those of the other players
+• Arrows fly in a straight line from the bow to the point aimed at, without falling
+
+
 [v1.5.0]
 Heroes
 • A shared health of 7 hearts shows at the top of the screen: when any hero is hit, the team loses a heart. With none left they all come back after 5 seconds

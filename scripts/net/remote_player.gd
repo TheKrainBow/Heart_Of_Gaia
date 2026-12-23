@@ -116,15 +116,14 @@ func _drive_hero() -> void:
 	_hero.call("set_aiming", aiming)
 
 
-## data is [origin, velocity] of the arrow. It passes through the players (layer 2),
-## no damage exists yet.
+## data is [origin, velocity] of the arrow. It hits what the shooter's own arrow hits (the
+## scenery, the knights, the villagers); the damage is the server's business.
 func _spawn_arrow(data: Variant) -> void:
 	if not data is Array or (data as Array).size() != 2:
 		return
 	var origin: Vector3 = data[0]
 	var arrow_velocity: Vector3 = (data[1] as Vector3).limit_length(arrow_speed_limit)
 	var arrow := Arrow.new()
-	arrow.collision_mask = 0xFFFFFFFF & ~2
 	arrow.velocity = arrow_velocity
 	get_parent().add_child(arrow)
 	arrow.global_position = origin

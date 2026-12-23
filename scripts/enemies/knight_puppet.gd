@@ -21,11 +21,10 @@ var _target_id := 0
 func _ready() -> void:
 	role = Role.PUPPET
 	super()
-	# Nothing here collides: the server moves the knights.
+	# The server moves the knights: this body moves nothing itself (mask 0), but stays solid
+	# (layer 2) so that the arrows hit it and stick in it.
 	remove_from_group(&"enemy")
-	collision_layer = 0
 	collision_mask = 0
-	_shape.disabled = true
 
 
 func _process(delta: float) -> void:
@@ -112,6 +111,8 @@ func _die() -> void:
 	_busy = true
 	_state = &"dead"
 	remove_from_group(&"enemy")
+	collision_layer = 0
+	_shape.set_deferred("disabled", true)
 	_play_death()
 	get_tree().create_timer(CORPSE_TIME).timeout.connect(queue_free)
 
