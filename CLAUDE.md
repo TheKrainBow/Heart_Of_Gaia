@@ -5,6 +5,8 @@
 - Releases are git tags named `vMAJOR.MINOR.PATCH` (for example `v1.0.0`).
 - The game server updates itself automatically when a version tag is pushed
   (`git tag vX.Y.Z && git push origin vX.Y.Z`). Pushing plain commits to `master` does not update it.
+- Pushing to GitHub needs the dedicated key (no ssh-agent, the default key is refused):
+  `GIT_SSH_COMMAND='ssh -i ~/.ssh/id_ed25519_github -o IdentitiesOnly=yes' git push origin master vX.Y.Z`.
 - Clients and the server must run the same version: a change to the network protocol
   (`scripts/net/`) needs a new tag, or players on an old build will be out of step.
 
